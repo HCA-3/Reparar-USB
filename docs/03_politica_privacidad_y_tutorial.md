@@ -36,7 +36,7 @@ Al aceptar los permisos iniciales (o en cualquier momento desde el botón **"Tut
 
 1. **Qué puede reparar Reparar-USB:** fallas lógicas reparables, límite físico de hardware y Escudo Anti-Accidentes (`C:` protegido).
 2. **Conecta tu memoria y revisa el Estado Actual:** panel izquierdo de detección automática, medidor circular de salud (0–100%), S.M.A.R.T. y fabricante.
-3. **Diagnóstico y Reparación con el Agente:** escalamiento progresivo de menor a mayor riesgo, confirmación antes de formatear y respaldo rápido previo (Modo Rescate).
+3. **Chatbot del Agente, Alertas y Progreso en %:** cómo conversar con el agente, leer alertas de problemas destacadas en rojo/ámbar, seguir el porcentaje exacto del proceso (`0%`–`100%`) y confirmar con respaldo rápido previo (Modo Rescate).
 4. **Comparativa Visual Antes y Después:** medidores lado a lado, tabla de cambios y exportación de reportes HTML.
 5. **Herramientas Especiales:** detector/reparador de Capacidad Falsa (Fake USB/SD), limpiador de virus de accesos directos y optimización SSD TRIM.
 6. **Agente Autoentrenable y Privacidad Total:** Laboratorio de Entrenamiento Simulado local, descarga técnica oficial opcional y garantía de cero extracción de datos.

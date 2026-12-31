@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QPlainTextEdit,
-    QProgressBar,
     QPushButton,
     QSpinBox,
     QTableWidget,
@@ -21,6 +20,8 @@ from PySide6.QtWidgets import (
 
 from reparar_usb.agent import AgentMemoryStore
 from reparar_usb.domain import AgentStats
+
+from .agent_chat import ProcessProgressBar
 
 
 class AgentPanel(QWidget):
@@ -88,9 +89,7 @@ class AgentPanel(QWidget):
         row.addStretch()
         c_layout.addLayout(row)
 
-        self.progress = QProgressBar()
-        self.progress.setRange(0, 100)
-        self.progress.setValue(0)
+        self.progress = ProcessProgressBar("Listo para entrenar al agente")
         c_layout.addWidget(self.progress)
 
         self.log_box = QPlainTextEdit()
@@ -144,8 +143,8 @@ class AgentPanel(QWidget):
     def append_log(self, text: str) -> None:
         self.log_box.appendPlainText(text)
 
-    def set_progress(self, value: int) -> None:
-        self.progress.setValue(max(0, min(100, value)))
+    def set_progress(self, value: int, stage_text: str | None = None, state: str = "normal") -> None:
+        self.progress.set_progress(value, stage_text, state=state)
 
     def refresh_stats(self) -> None:
         stats: AgentStats = self.store.get_stats()

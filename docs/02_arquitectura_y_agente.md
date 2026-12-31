@@ -23,10 +23,11 @@ Reparar-USB/
 │       ├── agent/                      # diagnostic_agent.py, memory_store.py, online_knowledge.py, simulator.py
 │       ├── application/                # repair_orchestrator.py y report_exporter.py (HTML Antes/Después)
 │       └── ui/                         # main_window.py, dialogs.py, theme.py, workers.py
-│           └── widgets/                # health_gauge.py, before_after_view.py, agent_panel.py, history_panel.py, watermark_overlay.py
-└── tests/                              # Suite pytest (12 pruebas unitarias e integración)
+│           └── widgets/                # agent_chat.py (Chatbot + %), health_gauge.py, before_after_view.py, agent_panel.py, history_panel.py, watermark_overlay.py
+└── tests/                              # Suite pytest (14 pruebas unitarias e integración)
     ├── test_safety.py
     ├── test_agent_learning.py
+    ├── test_chatbot_and_progress.py
     ├── test_consent_and_privacy.py
     └── test_report_exporter.py
 ```
@@ -72,6 +73,7 @@ El agente opera **principalmente de forma local y sin conexión**, guardando su 
 - **Ventana Principal (`main_window.py`):**
   - Barra lateral de detección automática en tiempo real.
   - 4 pestañas limpias: **Estado Actual y Reparación**, **Antes y Después**, **Agente Inteligente** e **Historial**.
+  - **Chatbot del Agente (`agent_chat.py`):** interfaz conversacional con burbujas, chips de preguntas rápidas, alertas visuales de problemas/errores y componente `ProcessProgressBar` que muestra siempre el porcentaje exacto (`0%` a `100%`) y etapa actual.
   - **Marca de agua HCA-3 (`watermark_overlay.py`):** superposición translúcida en la esquina inferior derecha con `WA_TransparentForMouseEvents` para no interferir con la interacción.
 - **Carpeta Ejecutable Única (`scripts/build_portable.ps1`):**
   - Compila con `PyInstaller --onedir --windowed --uac-admin --icon logo_hca3.ico --add-data assets` en `RepararUSB_Ejecutable/RepararUSB.exe`, incluyendo automáticamente elevación UAC de Administrador y carpeta `data/` portable.

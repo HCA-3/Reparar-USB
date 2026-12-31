@@ -226,15 +226,17 @@ QPlainTextEdit {
 }
 
 QProgressBar {
-    border: none;
-    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
     background-color: #e2e8f0;
-    height: 10px;
+    min-height: 18px;
     text-align: center;
+    font-weight: 700;
+    color: #0f172a;
 }
 
 QProgressBar::chunk {
     background-color: #2563eb;
-    border-radius: 6px;
+    border-radius: 7px;
 }
 """

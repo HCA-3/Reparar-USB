@@ -33,10 +33,11 @@ Aplicación de escritorio para Windows (**Python 3.11 + PySide6**) diseñada par
 - **Límite Estricto de Hardware:** detecta bloqueo físico NAND irreversible, `0 bytes / No Media` persistente y S.M.A.R.T. crítico para detener escrituras destructivas y proteger los datos restantes.
 - **Escudo Anti-Accidentes y Modo Rescate:** bloquea permanentemente operaciones destructivas sobre el disco del sistema (`C:`), exige confirmación explícita antes de formatear y ofrece respaldo rápido previo en `data/respaldos/`.
 - **Comparativa Visual Antes vs. Después + Reporte HTML:** dos medidores de salud lado a lado, tabla de cambios, detalle de pasos ejecutados y exportación a informe HTML autónomo en `data/reportes/`.
-- **Agente Autónomo con Autoaprendizaje Local + Expansión Online:**
-  - Aprende de cada reparación real (modelo Bayesiano en SQLite `data/agent_memory.db`).
-  - Incluye **Laboratorio de Entrenamiento Simulado** integrado para entrenar al agente sin riesgo.
-  - Con autorización del usuario, descarga documentación técnica oficial (**Microsoft Learn**) y catálogo público de fabricantes (**USB IDs**), filtra comandos mediante lista blanca de seguridad (`SafetyGuard`) y entrena su base local.
+- **Chatbot Interactivo del Agente + Progreso Porcentual (0–100%):**
+  - El agente aparece como un **Chatbot conversacional** con burbujas, botones de consulta rápida y entrada de texto para preguntarle qué tiene la memoria, si es daño físico, cuál es el plan o cuánto ha aprendido.
+  - Cuando detecta cualquier **problema o error** (daño físico, falta de permisos de Administrador, fallo de escritura, capacidad falsa o sin conexión a internet), muestra burbujas de alerta destacadas en rojo/ámbar con la causa y recomendación.
+  - Muestra siempre el **porcentaje exacto del proceso (0% a 100%)** junto con la etapa en ejecución tanto en reparación, prueba de capacidad real, respaldo rápido, entrenamiento en laboratorio y descarga online.
+  - Aprende de cada reparación real (modelo Bayesiano en SQLite `data/agent_memory.db`), incluye **Laboratorio de Entrenamiento Simulado** y descarga controlada de conocimiento técnico oficial (**Microsoft Learn** y **USB IDs**) validado por lista blanca (`SafetyGuard`).
 - **Permisos, Privacidad de Datos y Tutorial Interactivo:**
   - Consentimiento explícito al primer inicio y botón **"Privacidad y Permisos"** siempre visible.
   - Garantía clara de **cero extracción de datos del dispositivo**.
@@ -74,10 +75,11 @@ Reparar-USB/
 │       ├── agent/                      # Agente diagnóstico, SQLite memory_store, online_knowledge y simulator
 │       ├── application/                # Orquestador de flujos y exportador HTML Antes/Después
 │       └── ui/                         # Interfaz PySide6 (MainWindow, Dialogs, Theme, Workers)
-│           └── widgets/                # HealthGauge, BeforeAfterView, AgentPanel, HistoryPanel, WatermarkOverlay
-├── tests/                              # Pruebas automatizadas con pytest (12 pruebas)
+│           └── widgets/                # AgentChatWidget, ProcessProgressBar, HealthGauge, BeforeAfterView, AgentPanel, HistoryPanel, WatermarkOverlay
+├── tests/                              # Pruebas automatizadas con pytest (14 pruebas)
 │   ├── test_safety.py
 │   ├── test_agent_learning.py
+│   ├── test_chatbot_and_progress.py
 │   ├── test_consent_and_privacy.py
 │   └── test_report_exporter.py
 ├── requirements.txt
@@ -93,7 +95,7 @@ Reparar-USB/
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 2. Ejecutar suite completa de pruebas (12 pruebas)
+# 2. Ejecutar suite completa de pruebas (14 pruebas)
 .\.venv\Scripts\python.exe -m pytest -v
 
 # 3. Ejecutar desde código fuente

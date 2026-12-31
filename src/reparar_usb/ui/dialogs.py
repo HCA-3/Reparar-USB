@@ -193,13 +193,13 @@ _TUTORIAL_STEPS: list[tuple[str, str, str, list[str]]] = [
         ],
     ),
     (
-        "Paso 3 de 6 — Diagnóstico y Reparación con el Agente",
-        "Un solo botón para diagnosticar y aplicar el plan más seguro paso a paso.",
-        "El agente ordena siempre las acciones de menor a mayor riesgo: primero intenta soluciones sin borrar tus archivos.",
+        "Paso 3 de 6 — Chatbot del Agente, Alertas y Progreso en %",
+        "Conversa con el agente, revisa problemas en vivo y sigue el porcentaje exacto (0–100%).",
+        "El agente aparece como un Chatbot interactivo que explica cada paso, alerta si ocurre algún problema y muestra el porcentaje real del proceso.",
         [
-            "Haz clic en 'Diagnosticar y Reparar con Agente' para iniciar el proceso.",
-            "Si la memoria está en RAW o requiere reconstruir particiones, la app SIEMPRE te pedirá confirmación mostrando el nombre y tamaño exactos.",
-            "Cuando hay archivos legibles, podrás activar el 'Respaldo Rápido (Modo Rescate)' para salvar tus archivos en data/respaldos/ antes de formatear.",
+            "Haz clic en 'Diagnosticar y Reparar con Agente' o pregúntale directamente en el chat (ej. '¿Qué tiene esta memoria?', '¿Es daño físico?', 'Ver plan').",
+            "Si surge cualquier problema (daño físico, falta de permisos, error de escritura o falta de internet), el Chatbot mostrará una burbuja roja/ámbar de alerta con la recomendación exacta.",
+            "La barra de progreso muestra siempre el porcentaje exacto (0% a 100%) junto con la etapa en curso, pidiendo confirmación y ofreciendo respaldo rápido antes de formatear.",
         ],
     ),
     (

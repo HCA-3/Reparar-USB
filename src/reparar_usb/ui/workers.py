@@ -8,10 +8,12 @@ from PySide6.QtCore import QThread, Signal
 
 
 class TaskWorker(QThread):
-    """Ejecuta una función arbitraria en segundo plano emitiendo logs, progreso y resultado."""
+    """Ejecuta una función arbitraria en segundo plano emitiendo logs, progreso %, alertas y resultado."""
 
     log_signal = Signal(str)
     progress_signal = Signal(int)
+    stage_progress_signal = Signal(int, str)
+    problem_signal = Signal(str, str, str)
     result_signal = Signal(object)
     error_signal = Signal(str)
 

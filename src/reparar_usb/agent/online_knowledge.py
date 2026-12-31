@@ -180,13 +180,18 @@ class OnlineKnowledgeResearcher:
     def sync_full_knowledge_pack(
         self,
         log_cb: Callable[[str], None] | None = None,
+        progress_cb: Callable[[int, str], None] | None = None,
     ) -> OnlineSyncResult:
         """Sincroniza documentación oficial de comandos Windows + base de fabricantes USB."""
         aggregate = OnlineSyncResult(online_available=False)
+        total_steps = len(_RESEARCH_PLAYBOOKS) + 1
 
-        for topic, sig, query, strategy, base_cmds in _RESEARCH_PLAYBOOKS:
+        for idx, (topic, sig, query, strategy, base_cmds) in enumerate(_RESEARCH_PLAYBOOKS):
+            pct = int((idx / total_steps) * 100)
+            if progress_cb:
+                progress_cb(pct, f"Descargando conocimiento ({idx + 1}/{total_steps}): {topic}...")
             if log_cb:
-                log_cb(f"Investigando en línea: {topic}...")
+                log_cb(f"[{pct}%] Investigando en línea: {topic}...")
             partial = self.research_symptom(query, sig, strategy)
             if partial.online_available:
                 aggregate.online_available = True
@@ -211,8 +216,11 @@ class OnlineKnowledgeResearcher:
                 )
 
         # Actualizar diccionario de fabricantes USB (VID -> Fabricante)
+        vendor_pct = int(((total_steps - 1) / total_steps) * 100)
+        if progress_cb:
+            progress_cb(vendor_pct, "Descargando catálogo oficial de fabricantes USB (usb.ids)...")
         if log_cb:
-            log_cb("Descargando catálogo actualizado de fabricantes/controladores USB (usb.ids)...")
+            log_cb(f"[{vendor_pct}%] Descargando catálogo actualizado de fabricantes/controladores USB (usb.ids)...")
         vendors = self._fetch_usb_vendors()
         if vendors:
             aggregate.online_available = True
@@ -220,6 +228,14 @@ class OnlineKnowledgeResearcher:
             aggregate.sources_consulted.append("USB IDs Database")
             aggregate.notes.append(
                 f"Catálogo de fabricantes USB actualizado ({aggregate.vendors_updated} fabricantes cargados)."
+            )
+
+        if progress_cb:
+            progress_cb(
+                100,
+                "Entrenamiento online completado"
+                if aggregate.online_available
+                else "Sin conexión a internet (operando en modo local)",
             )
 
         if aggregate.online_available:

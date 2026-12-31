@@ -13,8 +13,6 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMainWindow,
     QMessageBox,
-    QPlainTextEdit,
-    QProgressBar,
     QPushButton,
     QScrollArea,
     QTabWidget,
@@ -26,13 +24,13 @@ from reparar_usb import APP_NAME, __version__
 from reparar_usb.agent import OnlineSyncResult, TrainingSummary
 from reparar_usb.application import RepairOrchestrator
 from reparar_usb.config import ConsentManager, UserConsent
-from reparar_usb.domain import BeforeAfterReport, DiagnosisResult, DriveSnapshot, RepairPlan
+from reparar_usb.domain import BeforeAfterReport, DiagnosisResult, DriveSnapshot, RepairPlan, StepStatus
 from reparar_usb.infrastructure import FakeCapacityResult, is_admin
 from reparar_usb.infrastructure.backup_service import BackupResult, quick_backup_drive
 from reparar_usb.infrastructure.drive_detector import compute_health_score
 
 from .dialogs import ConsentDialog, TutorialDialog
-from .widgets import AgentPanel, BeforeAfterView, HealthGauge, HistoryPanel, WatermarkOverlay
+from .widgets import AgentChatWidget, AgentPanel, BeforeAfterView, HealthGauge, HistoryPanel, WatermarkOverlay
 from .workers import TaskWorker
 
 
@@ -52,6 +50,7 @@ class MainWindow(QMainWindow):
         self._selected_disk_number: int | None = None
         self._current_diagnosis: DiagnosisResult | None = None
         self._current_plan: RepairPlan | None = None
+        self._last_announced_disk: tuple[int, str] | None = None
         self._active_worker: TaskWorker | None = None
         self._scan_worker: TaskWorker | None = None
         self._is_busy = False
@@ -300,18 +299,13 @@ class MainWindow(QMainWindow):
         self.plan_preview_lbl.setStyleSheet("color: #334155; background: transparent;")
         a_col.addWidget(self.plan_preview_lbl)
 
-        self.repair_progress = QProgressBar()
-        self.repair_progress.setRange(0, 100)
-        self.repair_progress.setValue(0)
-        a_col.addWidget(self.repair_progress)
-
-        self.live_log = QPlainTextEdit()
-        self.live_log.setReadOnly(True)
-        self.live_log.setMinimumHeight(150)
-        self.live_log.setPlaceholderText("Aquí aparecerá el progreso paso a paso en tiempo real...")
-        a_col.addWidget(self.live_log)
-
         layout.addWidget(act_card)
+
+        # Chatbot interactivo del Agente con progreso porcentual y alertas de problemas
+        self.agent_chat = AgentChatWidget(context_provider=self._chat_context)
+        self.agent_chat.quick_action_requested.connect(self._on_chat_quick_action)
+        layout.addWidget(self.agent_chat)
+
         layout.addStretch()
         return wrapper
 
@@ -475,6 +469,54 @@ class MainWindow(QMainWindow):
         self.fake_test_btn.setEnabled(can_operate and bool(drv.drive_letter) and not drv.is_system_or_boot and drv.file_system.upper() != "RAW")
         self.backup_btn.setEnabled(can_operate and bool(drv.drive_letter) and drv.readable and not drv.is_system_or_boot and drv.file_system.upper() != "RAW")
 
+        # Anunciar en el Chatbot cuando se selecciona una memoria con fallas o cambios de estado
+        announce_key = (drv.disk_number, diag.symptom_signature)
+        if self._last_announced_disk != announce_key:
+            self._last_announced_disk = announce_key
+            if diag.is_hardware_failure:
+                self.agent_chat.add_problem_message(
+                    f"Posible daño físico de hardware en '{drv.friendly_name}'",
+                    diag.summary + " " + diag.technical_details,
+                    "No fuerces escrituras ni formateos. Si aún permite lectura, usa 'Respaldo Rápido' para rescatar archivos.",
+                )
+            elif drv.health_score < 80:
+                self.agent_chat.add_agent_message(
+                    f"Detecté problemas en '{drv.friendly_name}' (Salud: {drv.health_score}%): {diag.summary}\n"
+                    "Pulsa 'Diagnosticar y Reparar con Agente' o pregúntame aquí por el plan paso a paso.",
+                    kind="warning",
+                )
+            elif not drv.is_system_or_boot:
+                self.agent_chat.add_agent_message(
+                    f"Memoria lista: '{drv.friendly_name}' ({drv.size_gb} GB, {drv.file_system or 'RAW'}) — Salud actual: {drv.health_score}%.",
+                    kind="success",
+                )
+
+    def _chat_context(self):
+        return (
+            self._current_drive(),
+            self._current_diagnosis,
+            self._current_plan,
+            self.orchestrator.memory.get_stats(),
+        )
+
+    def _on_chat_quick_action(self, action: str) -> None:
+        if self._is_busy:
+            self.agent_chat.add_agent_message(
+                "Hay un proceso en ejecución actualmente. Espera a que llegue al 100% para iniciar otra acción.",
+                kind="warning",
+            )
+            return
+        if action == "repair":
+            self._on_start_repair()
+        elif action == "fake_test":
+            self._on_run_fake_test()
+        elif action == "train":
+            self.tabs.setCurrentWidget(self.agent_panel)
+            self._on_train_agent(self.agent_panel.episodes_spin.value())
+        elif action == "sync_online":
+            self.tabs.setCurrentWidget(self.agent_panel)
+            self._on_sync_online()
+
     def _set_busy(self, busy: bool, status_msg: str = "") -> None:
         self._is_busy = busy
         self.refresh_btn.setEnabled(not busy)
@@ -491,6 +533,12 @@ class MainWindow(QMainWindow):
             return
 
         if not is_admin():
+            self.agent_chat.add_problem_message(
+                "Faltan permisos de Administrador",
+                "Windows bloquea comandos como Diskpart, CHKDSK, Registro y TRIM si la aplicación no corre elevada.",
+                "Cierra la app y ábrela con doble clic desde RepararUSB_Ejecutable\\RepararUSB.exe aceptando el aviso UAC.",
+            )
+            self.agent_chat.update_progress(0, "Permisos de Administrador requeridos", state="warning")
             QMessageBox.warning(
                 self,
                 "Permisos de Administrador requeridos",
@@ -500,6 +548,11 @@ class MainWindow(QMainWindow):
             return
 
         if drv.is_system_or_boot and self._current_plan.requires_destructive_confirmation:
+            self.agent_chat.add_problem_message(
+                "Escudo Anti-Accidentes activado",
+                f"El disco '{drv.friendly_name}' contiene el sistema operativo Windows (C:).",
+                "Selecciona una memoria USB, SD o unidad externa para realizar reparaciones estructurales.",
+            )
             QMessageBox.critical(
                 self,
                 "Escudo Anti-Accidentes",
@@ -532,12 +585,16 @@ class MainWindow(QMainWindow):
             box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
             box.setDefaultButton(QMessageBox.StandardButton.Cancel)
             if box.exec() != QMessageBox.StandardButton.Yes:
+                self.agent_chat.add_agent_message("Reparación estructural cancelada por el usuario. No se modificó ningún dato.", kind="info")
                 return
             destructive_confirmed = True
             run_backup_first = chk.isChecked()
 
-        self.live_log.clear()
-        self.repair_progress.setValue(5)
+        self.agent_chat.add_agent_message(
+            f"Iniciando diagnóstico profundo y reparación para '{drv.friendly_name}' (Disco {drv.disk_number})...",
+            kind="info",
+        )
+        self.agent_chat.update_progress(5, "Iniciando diagnóstico del agente...")
         self._set_busy(True, f"Reparando {drv.friendly_name}...")
 
         allow_net = self.internet_chk.isChecked()
@@ -547,8 +604,9 @@ class MainWindow(QMainWindow):
                 worker.log_signal.emit(msg)
 
             def prog_fn(pct: int) -> None:
-                worker.progress_signal.emit(pct)
+                worker.stage_progress_signal.emit(pct, f"Reparando '{drv.friendly_name}'...")
 
+            worker.stage_progress_signal.emit(10, "Analizando estado ANTES y consultando experiencia del agente...")
             diag, plan, online_res = self.orchestrator.diagnose_and_plan(
                 drv,
                 allow_internet=allow_net,
@@ -556,6 +614,13 @@ class MainWindow(QMainWindow):
             )
             if online_res and online_res.entries_learned > 0:
                 log_fn(f"[ONLINE] Agente actualizado con {online_res.entries_learned} referencia(s) antes de reparar.")
+            elif online_res and not online_res.online_available:
+                worker.problem_signal.emit(
+                    "Sin acceso a internet durante la consulta",
+                    "No se pudo conectar a Microsoft Learn; el agente continuará con su base local.",
+                    "Puedes seguir reparando offline sin problema.",
+                )
+
             return self.orchestrator.execute_repair_plan(
                 before_drive=drv,
                 plan=plan,
@@ -566,16 +631,50 @@ class MainWindow(QMainWindow):
             )
 
         worker = TaskWorker(task)
-        worker.log_signal.connect(self.live_log.appendPlainText)
-        worker.progress_signal.connect(self.repair_progress.setValue)
+        worker.log_signal.connect(self._on_worker_chat_log)
+        worker.stage_progress_signal.connect(lambda pct, txt: self.agent_chat.update_progress(pct, txt))
+        worker.problem_signal.connect(self.agent_chat.add_problem_message)
         worker.result_signal.connect(self._on_repair_finished)
         worker.error_signal.connect(self._on_task_error)
         self._active_worker = worker
         worker.start()
 
+    def _on_worker_chat_log(self, msg: str) -> None:
+        upper = msg.upper()
+        if "[FALLIDO]" in upper or "[BLOQUEADO]" in upper or "ERROR" in upper:
+            self.agent_chat.add_problem_message("Incidencia durante el proceso", msg, "El agente evaluará el siguiente paso seguro.")
+        elif "[EXITOSO]" in upper:
+            self.agent_chat.add_agent_message(msg, kind="success")
+        else:
+            self.agent_chat.add_agent_message(msg, kind="normal")
+
     def _on_repair_finished(self, report: BeforeAfterReport) -> None:
         self._set_busy(False, f"Reparación finalizada ({report.report_id}).")
-        self.repair_progress.setValue(100)
+        failed_steps = [s for s in report.steps if s.status in (StepStatus.FAILED, StepStatus.BLOCKED)]
+        if report.hardware_fault_confirmed:
+            self.agent_chat.update_progress(100, "Detenido por fallo físico de hardware confirmado", state="error")
+            self.agent_chat.add_problem_message(
+                f"Daño físico de hardware confirmado en '{report.before.friendly_name}'",
+                report.agent_learning_note,
+                "Respalda cualquier archivo legible cuanto antes y reemplaza la memoria.",
+            )
+        elif report.overall_success:
+            sign = "+" if report.health_delta >= 0 else ""
+            self.agent_chat.update_progress(100, "Reparación completada con éxito (100%)", state="success")
+            self.agent_chat.add_agent_message(
+                f"¡Reparación completada! Salud: {report.before.health_score}% -> {report.after.health_score}% ({sign}{report.health_delta} pts).\n"
+                f"{report.agent_learning_note}",
+                kind="success",
+            )
+        else:
+            self.agent_chat.update_progress(100, "Proceso terminado con incidencias", state="warning")
+            details = "; ".join(f"{s.title}: {s.message}" for s in failed_steps) or report.agent_learning_note
+            self.agent_chat.add_problem_message(
+                "La memoria presentó problemas durante la reparación",
+                details,
+                "Revisa la pestaña 'Antes y Después' o intenta conectar la memoria en un puerto USB trasero directo a la placa madre.",
+            )
+
         self.before_after_view.show_report(report)
         self.agent_panel.refresh_stats()
         self.history_panel.refresh()
@@ -586,23 +685,26 @@ class MainWindow(QMainWindow):
         drv = self._current_drive()
         if not drv or not drv.drive_letter:
             return
-        self.live_log.clear()
-        self.live_log.appendPlainText(
-            f"Iniciando prueba de integridad y capacidad real en {drv.drive_letter}: (hasta 256 MB verificados SHA-256)..."
+        self.agent_chat.add_agent_message(
+            f"Iniciando prueba de capacidad real (Fake USB) en {drv.drive_letter}: (hasta 256 MB verificados SHA-256)...",
+            kind="info",
         )
-        self.repair_progress.setValue(0)
+        self.agent_chat.update_progress(0, "Preparando bloques de verificación SHA-256...")
         self._set_busy(True, "Probando capacidad real de la memoria...")
 
         def task() -> FakeCapacityResult:
             return self.orchestrator.run_fake_capacity_test(
                 drv,
                 max_test_mb=256,
-                progress_cb=lambda msg, pct: (worker.log_signal.emit(msg), worker.progress_signal.emit(pct)),
+                progress_cb=lambda msg, pct: (
+                    worker.stage_progress_signal.emit(pct, msg),
+                    worker.log_signal.emit(f"[{pct}%] {msg}") if pct in (25, 50, 75, 100) else None,
+                ),
             )
 
         worker = TaskWorker(task)
-        worker.log_signal.connect(self.live_log.appendPlainText)
-        worker.progress_signal.connect(self.repair_progress.setValue)
+        worker.log_signal.connect(lambda m: self.agent_chat.add_agent_message(m, kind="normal"))
+        worker.stage_progress_signal.connect(lambda pct, txt: self.agent_chat.update_progress(pct, txt))
         worker.result_signal.connect(lambda res: self._on_fake_test_done(drv.disk_number, res))
         worker.error_signal.connect(self._on_task_error)
         self._active_worker = worker
@@ -610,8 +712,23 @@ class MainWindow(QMainWindow):
 
     def _on_fake_test_done(self, disk_number: int, res: FakeCapacityResult) -> None:
         self._set_busy(False, "Prueba de capacidad finalizada.")
-        self.repair_progress.setValue(100)
-        self.live_log.appendPlainText(res.message)
+        if not res.completed:
+            self.agent_chat.update_progress(100, "Prueba de capacidad interrumpida por problema", state="error")
+            self.agent_chat.add_problem_message(
+                "No se pudo completar la prueba de capacidad real",
+                res.message,
+                "Verifica que la unidad tenga al menos 4 MB libres y no esté protegida contra escritura.",
+            )
+        elif res.is_fake:
+            self.agent_chat.update_progress(100, "¡Capacidad falsa o corrupción detectada!", state="error")
+            self.agent_chat.add_problem_message(
+                "¡Capacidad falsa detectada en la memoria!",
+                res.message,
+                "Ahora puedes pulsar 'Diagnosticar y Reparar con Agente' para limitar la partición a la capacidad física real.",
+            )
+        else:
+            self.agent_chat.update_progress(100, "Integridad verificada sin errores (100%)", state="success")
+            self.agent_chat.add_agent_message(res.message, kind="success")
 
         for d in self._drives:
             if d.disk_number == disk_number:
@@ -630,8 +747,8 @@ class MainWindow(QMainWindow):
         drv = self._current_drive()
         if not drv or not drv.drive_letter:
             return
-        self.live_log.clear()
-        self.live_log.appendPlainText(f"Iniciando respaldo rápido desde {drv.drive_letter}:\\...")
+        self.agent_chat.add_agent_message(f"Iniciando respaldo rápido (Modo Rescate) desde {drv.drive_letter}:\\...", kind="info")
+        self.agent_chat.update_progress(15, f"Copiando archivos legibles desde {drv.drive_letter}:\\...")
         self._set_busy(True, "Respaldando archivos legibles...")
 
         def task() -> BackupResult:
@@ -639,11 +756,11 @@ class MainWindow(QMainWindow):
                 drive_letter=drv.drive_letter,
                 backups_root=self.orchestrator.settings.backups_dir,
                 drive_label=drv.volume_label or drv.friendly_name,
-                progress_cb=worker.log_signal.emit,
+                progress_cb=lambda msg: worker.stage_progress_signal.emit(60, msg),
             )
 
         worker = TaskWorker(task)
-        worker.log_signal.connect(self.live_log.appendPlainText)
+        worker.stage_progress_signal.connect(lambda pct, txt: self.agent_chat.update_progress(pct, txt))
         worker.result_signal.connect(self._on_backup_done)
         worker.error_signal.connect(self._on_task_error)
         self._active_worker = worker
@@ -651,36 +768,56 @@ class MainWindow(QMainWindow):
 
     def _on_backup_done(self, res: BackupResult) -> None:
         self._set_busy(False, "Respaldo finalizado.")
-        self.live_log.appendPlainText(res.message)
+        if res.success:
+            self.agent_chat.update_progress(100, "Respaldo rápido completado (100%)", state="success")
+            self.agent_chat.add_agent_message(res.message, kind="success")
+        else:
+            self.agent_chat.update_progress(100, "Problema durante el respaldo", state="error")
+            self.agent_chat.add_problem_message(
+                "No se pudo completar el respaldo rápido",
+                res.message,
+                "Si la memoria está en formato RAW, Windows no permite lectura directa de carpetas.",
+            )
         QMessageBox.information(self, "Respaldo Rápido", res.message)
 
     def _on_train_agent(self, episodes: int) -> None:
         self._set_busy(True, f"Entrenando agente en laboratorio ({episodes} escenarios)...")
-        self.agent_panel.set_progress(0)
+        self.agent_panel.set_progress(0, f"Iniciando laboratorio ({episodes} escenarios)...")
+        self.agent_chat.update_progress(0, f"Entrenando agente en laboratorio ({episodes} escenarios)...")
         self.agent_panel.append_log(f"--- Iniciando sesión de autoentrenamiento ({episodes} episodios) ---")
 
         def task() -> TrainingSummary:
             return self.orchestrator.train_agent_simulated(
                 episodes=episodes,
-                progress_cb=lambda msg, pct: (worker.log_signal.emit(msg), worker.progress_signal.emit(pct)),
+                progress_cb=lambda msg, pct: (
+                    worker.log_signal.emit(f"[{pct}%] {msg}"),
+                    worker.stage_progress_signal.emit(pct, msg),
+                ),
             )
 
         worker = TaskWorker(task)
         worker.log_signal.connect(self.agent_panel.append_log)
-        worker.progress_signal.connect(self.agent_panel.set_progress)
+        worker.stage_progress_signal.connect(self._on_agent_progress)
         worker.result_signal.connect(self._on_train_done)
         worker.error_signal.connect(self._on_task_error)
         self._active_worker = worker
         worker.start()
 
+    def _on_agent_progress(self, pct: int, stage_text: str) -> None:
+        self.agent_panel.set_progress(pct, stage_text)
+        self.agent_chat.update_progress(pct, stage_text)
+
     def _on_train_done(self, summary: TrainingSummary) -> None:
         self._set_busy(False, "Entrenamiento de laboratorio completado.")
-        self.agent_panel.set_progress(100)
-        self.agent_panel.append_log(
+        done_msg = (
             f"COMPLETADO: {summary.episodes_run} episodios | Éxitos lógicos: {summary.successes} | "
             f"Hardware protegido: {summary.hardware_correctly_blocked} | "
             f"Ganancia media de salud: +{summary.avg_health_gain} pts | Recompensa media: {summary.avg_reward}"
         )
+        self.agent_panel.set_progress(100, "Entrenamiento completado (100%)", state="success")
+        self.agent_chat.update_progress(100, "Entrenamiento completado (100%)", state="success")
+        self.agent_panel.append_log(done_msg)
+        self.agent_chat.add_agent_message(done_msg, kind="success")
         self.agent_panel.refresh_stats()
         self.history_panel.refresh()
         drv = self._current_drive()
@@ -699,20 +836,26 @@ class MainWindow(QMainWindow):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
             if reply != QMessageBox.StandardButton.Yes:
+                self.agent_chat.add_agent_message("Descarga online cancelada. El agente sigue trabajando 100% en local.", kind="info")
                 return
             self.internet_chk.setChecked(True)
 
         self._set_busy(True, "Descargando conocimiento oficial desde internet...")
-        self.agent_panel.set_progress(15)
+        self.agent_panel.set_progress(5, "Conectando a fuentes técnicas oficiales...")
+        self.agent_chat.update_progress(5, "Conectando a fuentes técnicas oficiales...")
         self.agent_panel.append_log(
             "--- Conectando a internet (solo descarga técnica, cero extracción de datos) ---"
         )
 
         def task() -> OnlineSyncResult:
-            return self.orchestrator.sync_agent_online(log_cb=worker.log_signal.emit)
+            return self.orchestrator.sync_agent_online(
+                log_cb=worker.log_signal.emit,
+                progress_cb=lambda pct, txt: worker.stage_progress_signal.emit(pct, txt),
+            )
 
         worker = TaskWorker(task)
         worker.log_signal.connect(self.agent_panel.append_log)
+        worker.stage_progress_signal.connect(self._on_agent_progress)
         worker.result_signal.connect(self._on_sync_done)
         worker.error_signal.connect(self._on_task_error)
         self._active_worker = worker
@@ -742,9 +885,20 @@ class MainWindow(QMainWindow):
 
     def _on_sync_done(self, res: OnlineSyncResult) -> None:
         self._set_busy(False, "Sincronización online finalizada.")
-        self.agent_panel.set_progress(100)
         for note in res.notes:
             self.agent_panel.append_log(note)
+        if res.online_available:
+            self.agent_panel.set_progress(100, "Conocimiento descargado y entrenado (100%)", state="success")
+            self.agent_chat.update_progress(100, "Conocimiento descargado y entrenado (100%)", state="success")
+            self.agent_chat.add_agent_message("\n".join(res.notes), kind="success")
+        else:
+            self.agent_panel.set_progress(100, "Sin conexión a internet (modo local activo)", state="warning")
+            self.agent_chat.update_progress(100, "Sin conexión a internet (modo local activo)", state="warning")
+            self.agent_chat.add_problem_message(
+                "No se pudo conectar a internet para descargar conocimiento",
+                "\n".join(res.notes),
+                "Verifica tu conexión de red o continúa trabajando sin problemas con la base local del agente.",
+            )
         self.agent_panel.refresh_stats()
         drv = self._current_drive()
         if drv:
@@ -752,7 +906,13 @@ class MainWindow(QMainWindow):
 
     def _on_task_error(self, err: str) -> None:
         self._set_busy(False, f"Error: {err}")
-        self.live_log.appendPlainText(f"[ERROR] {err}")
+        self.agent_chat.update_progress(100, "Error en la operación", state="error")
+        self.agent_panel.set_progress(100, "Error en la operación", state="error")
+        self.agent_chat.add_problem_message(
+            "Error inesperado durante el proceso",
+            err,
+            "Revisa la conexión física de la memoria e intenta nuevamente.",
+        )
         QMessageBox.critical(self, "Error en la operación", err)
 
     def resizeEvent(self, event) -> None:  # noqa: N802

@@ -221,5 +221,6 @@ class RepairOrchestrator:
     def sync_agent_online(
         self,
         log_cb: Callable[[str], None] | None = None,
+        progress_cb: Callable[[int, str], None] | None = None,
     ) -> OnlineSyncResult:
-        return self.researcher.sync_full_knowledge_pack(log_cb=log_cb)
+        return self.researcher.sync_full_knowledge_pack(log_cb=log_cb, progress_cb=progress_cb)
