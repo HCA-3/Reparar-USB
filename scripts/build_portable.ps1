@@ -1,4 +1,4 @@
-﻿# Script de compilación portable en UNA SOLA CARPETA ejecutable (doble clic con UAC Admin)
+# Script de compilacion portable en UNA SOLA CARPETA ejecutable (doble clic con UAC Admin)
 # Uso: .\scripts\build_portable.ps1
 
 $ErrorActionPreference = "Stop"
@@ -10,14 +10,14 @@ $DistRoot = Join-Path $ProjectRoot "RepararUSB_Ejecutable"
 $BuildTemp = Join-Path $ProjectRoot "build"
 
 if (-not (Test-Path $VenvPython)) {
-    throw "No se encontró el entorno virtual en $VenvPython. Ejecute: py -3.11 -m venv .venv"
+    throw "No se encontro el entorno virtual en $VenvPython. Ejecute: py -3.11 -m venv .venv"
 }
 
 Write-Host "=== Limpiando compilaciones anteriores ===" -ForegroundColor Cyan
 if (Test-Path $DistRoot) { Remove-Item -Recurse -Force $DistRoot }
 if (Test-Path $BuildTemp) { Remove-Item -Recurse -Force $BuildTemp }
 
-Write-Host "=== Compilando RepararUSB.exe (carpeta portable única + permisos Administrador UAC) ===" -ForegroundColor Cyan
+Write-Host "=== Compilando RepararUSB.exe (carpeta portable unica + permisos Administrador UAC) ===" -ForegroundColor Cyan
 & $VenvPython -m PyInstaller `
     --noconfirm `
     --clean `
@@ -50,7 +50,7 @@ Write-Host "=== Compilando RepararUSB.exe (carpeta portable única + permisos Ad
     $EntryPoint
 
 if ($LASTEXITCODE -ne 0) {
-    throw "PyInstaller falló con código $LASTEXITCODE"
+    throw "PyInstaller fallo con codigo $LASTEXITCODE"
 }
 
 # Aplanar para que RepararUSB_Ejecutable contenga directamente RepararUSB.exe + _internal/
@@ -63,14 +63,14 @@ if (Test-Path $InnerDir) {
 # Crear carpeta data/ inicial dentro de la carpeta ejecutable para portabilidad total
 New-Item -ItemType Directory -Force -Path (Join-Path $DistRoot "data") | Out-Null
 
-# Limpiar temporales de compilación
+# Limpiar temporales de compilacion
 if (Test-Path $BuildTemp) { Remove-Item -Recurse -Force $BuildTemp }
 Get-ChildItem -Path $ProjectRoot -Filter "*.spec" | Remove-Item -Force -ErrorAction SilentlyContinue
 
 $ExePath = Join-Path $DistRoot "RepararUSB.exe"
 $TotalMB = [math]::Round(((Get-ChildItem -Recurse $DistRoot | Measure-Object -Property Length -Sum).Sum / 1MB), 2)
 Write-Host ""
-Write-Host "=== COMPILACIÓN EXITOSA ===" -ForegroundColor Green
-Write-Host "Carpeta ejecutable única: $DistRoot"
+Write-Host "=== COMPILACION EXITOSA ===" -ForegroundColor Green
+Write-Host "Carpeta ejecutable unica: $DistRoot"
 Write-Host "Ejecutable doble clic:    $ExePath"
-Write-Host "Tamaño total de carpeta:  $TotalMB MB"
+Write-Host "Tamano total de carpeta:  $TotalMB MB"
