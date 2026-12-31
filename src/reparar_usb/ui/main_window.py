@@ -25,11 +25,13 @@ from PySide6.QtWidgets import (
 from reparar_usb import APP_NAME, __version__
 from reparar_usb.agent import OnlineSyncResult, TrainingSummary
 from reparar_usb.application import RepairOrchestrator
+from reparar_usb.config import ConsentManager, UserConsent
 from reparar_usb.domain import BeforeAfterReport, DiagnosisResult, DriveSnapshot, RepairPlan
 from reparar_usb.infrastructure import FakeCapacityResult, is_admin
 from reparar_usb.infrastructure.backup_service import BackupResult, quick_backup_drive
 from reparar_usb.infrastructure.drive_detector import compute_health_score
 
+from .dialogs import ConsentDialog, TutorialDialog
 from .widgets import AgentPanel, BeforeAfterView, HealthGauge, HistoryPanel
 from .workers import TaskWorker
 
@@ -37,9 +39,15 @@ from .workers import TaskWorker
 class MainWindow(QMainWindow):
     """Interfaz principal con detección automática de memorias y agente inteligente."""
 
-    def __init__(self, orchestrator: RepairOrchestrator) -> None:
+    def __init__(
+        self,
+        orchestrator: RepairOrchestrator,
+        consent_manager: ConsentManager | None = None,
+    ) -> None:
         super().__init__()
         self.orchestrator = orchestrator
+        self.consent_manager = consent_manager or ConsentManager(orchestrator.settings.data_dir)
+        self._consent: UserConsent = self.consent_manager.load()
         self._drives: list[DriveSnapshot] = []
         self._selected_disk_number: int | None = None
         self._current_diagnosis: DiagnosisResult | None = None
@@ -81,17 +89,28 @@ class MainWindow(QMainWindow):
         brand_col.addWidget(brand_sub)
         h_row.addLayout(brand_col, 1)
 
-        self.internet_chk = QCheckBox("Permitir aprendizaje online automático")
-        self.internet_chk.setChecked(True)
+        self.internet_chk = QCheckBox("Aprendizaje online (solo descarga técnica)")
+        self.internet_chk.setChecked(self._consent.allow_online_agent_training)
         self.internet_chk.setToolTip(
-            "Si el agente detecta un error nuevo o desconocido, consulta documentación oficial de Microsoft y aprende localmente."
+            "Si está activo, el agente solo descarga documentación oficial para entrenarse y mejorar diagnósticos. Nunca extrae ni sube datos."
         )
+        self.internet_chk.stateChanged.connect(self._on_internet_toggle)
         h_row.addWidget(self.internet_chk)
 
         admin_ok = is_admin()
         self.admin_pill = QLabel("Modo Administrador" if admin_ok else "Sin permisos Admin (solo diagnóstico)")
         self.admin_pill.setObjectName("PillOk" if admin_ok else "PillWarn")
         h_row.addWidget(self.admin_pill)
+
+        self.tutorial_btn = QPushButton("Tutorial")
+        self.tutorial_btn.setToolTip("Abrir guía interactiva paso a paso de cómo funciona la aplicación")
+        self.tutorial_btn.clicked.connect(self.open_tutorial)
+        h_row.addWidget(self.tutorial_btn)
+
+        self.privacy_btn = QPushButton("Privacidad y Permisos")
+        self.privacy_btn.setToolTip("Ver Política de Privacidad de Datos y administrar permisos")
+        self.privacy_btn.clicked.connect(self.open_privacy_and_permissions)
+        h_row.addWidget(self.privacy_btn)
 
         self.refresh_btn = QPushButton("Actualizar Memorias")
         self.refresh_btn.clicked.connect(self.refresh_drives)
@@ -668,9 +687,25 @@ class MainWindow(QMainWindow):
             self._render_drive_details(drv)
 
     def _on_sync_online(self) -> None:
+        if not self.internet_chk.isChecked():
+            reply = QMessageBox.question(
+                self,
+                "Descarga de conocimiento desactivada",
+                "Actualmente tienes desactivada la descarga online de entrenamiento.\n\n"
+                "Recuerda que Reparar-USB NO extrae ni envía ningún dato de tus memorias; "
+                "solo descarga documentación técnica oficial para entrenar al agente.\n\n"
+                "¿Deseas habilitarla ahora y descargar el conocimiento?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+            self.internet_chk.setChecked(True)
+
         self._set_busy(True, "Descargando conocimiento oficial desde internet...")
         self.agent_panel.set_progress(15)
-        self.agent_panel.append_log("--- Conectando a internet para entrenar al agente ---")
+        self.agent_panel.append_log(
+            "--- Conectando a internet (solo descarga técnica, cero extracción de datos) ---"
+        )
 
         def task() -> OnlineSyncResult:
             return self.orchestrator.sync_agent_online(log_cb=worker.log_signal.emit)
@@ -681,6 +716,28 @@ class MainWindow(QMainWindow):
         worker.error_signal.connect(self._on_task_error)
         self._active_worker = worker
         worker.start()
+
+    def _on_internet_toggle(self) -> None:
+        self._consent.allow_online_agent_training = self.internet_chk.isChecked()
+        if self._consent.accepted:
+            self.consent_manager.save(self._consent)
+
+    def open_tutorial(self) -> None:
+        dlg = TutorialDialog(parent=self)
+        dlg.exec()
+        self.consent_manager.mark_tutorial_completed()
+        self._consent = self.consent_manager.load()
+
+    def open_privacy_and_permissions(self) -> None:
+        dlg = ConsentDialog(current_consent=self._consent, is_first_run=False, parent=self)
+        if dlg.exec():
+            updated = dlg.result_consent()
+            self.consent_manager.save(updated)
+            self._consent = self.consent_manager.load()
+            self.internet_chk.blockSignals(True)
+            self.internet_chk.setChecked(self._consent.allow_online_agent_training)
+            self.internet_chk.blockSignals(False)
+            self.status_footer.setText("Preferencias de permisos y privacidad guardadas.")
 
     def _on_sync_done(self, res: OnlineSyncResult) -> None:
         self._set_busy(False, "Sincronización online finalizada.")

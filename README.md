@@ -8,7 +8,11 @@ Aplicación de escritorio para Windows (Python + PySide6) diseñada para diagnos
 
 1. Abre la carpeta única portable **`RepararUSB_Ejecutable/`**.
 2. Haz doble clic en **`RepararUSB.exe`** (Windows solicitará permisos de Administrador automáticamente para poder ejecutar `diskpart`, `chkdsk`, `Repair-Volume`, `fsutil` y `pnputil`).
-3. Conecta tu memoria USB, Pendrive, tarjeta SD o SSD externo: aparecerá automáticamente en el panel izquierdo con su **Estado Actual** y diagnóstico del agente.
+3. En el primer inicio, revisa y acepta los **Permisos y la Política de Privacidad de Datos** (garantía de cero extracción de datos: internet solo se usa opcionalmente para descargar documentación técnica y entrenar al agente).
+4. Sigue el **Tutorial Interactivo paso a paso** (también disponible en cualquier momento desde el botón **"Tutorial"** en la barra superior).
+5. Conecta tu memoria USB, Pendrive, tarjeta SD o SSD externo: aparecerá automáticamente en el panel izquierdo con su **Estado Actual** y diagnóstico del agente.
+
+> Consulta la documentación completa de privacidad y guía en [docs/03_politica_privacidad_y_tutorial.md](docs/03_politica_privacidad_y_tutorial.md).
 
 > Si deseas recompilar el ejecutable tras modificar el código fuente, ejecuta:
 > ```powershell
