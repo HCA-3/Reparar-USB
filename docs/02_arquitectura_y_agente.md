@@ -2,65 +2,76 @@
 
 ## 1. Arquitectura General (Clean / Modular)
 
-La aplicación se organiza por capas desacopladas para facilitar mantenimiento, pruebas automatizadas y empaquetado en una sola carpeta ejecutable:
+La aplicación se organiza por capas desacopladas para mantener el código ordenado, testable y compilable a una sola carpeta portable ejecutable con doble clic:
 
 ```text
 Reparar-USB/
-├── docs/                           # Investigación técnica y documentación de arquitectura
+├── RepararUSB_Ejecutable/              # (Generado) Carpeta única portable con RepararUSB.exe + _internal/ + data/
+├── docs/                               # Investigación técnica, arquitectura, privacidad y tutorial
+│   ├── 01_investigacion_reparacion.md
+│   ├── 02_arquitectura_y_agente.md
+│   └── 03_politica_privacidad_y_tutorial.md
+├── scripts/
+│   └── build_portable.ps1              # Compilador portable (--onedir --windowed --uac-admin --icon --add-data)
 ├── src/
 │   └── reparar_usb/
-│       ├── main.py                 # Punto de entrada y verificación de permisos Administrador
-│       ├── config/                 # Constantes, perfiles de seguridad y rutas portables
-│       ├── domain/                 # Entidades puras (DriveSnapshot, SymptomVector, RepairPlan, BeforeAfterReport)
-│       ├── infrastructure/         # Adaptadores de Windows (WMI/PowerShell, SMART, Diskpart, CHKDSK, Attrib, FakeTest, TRIM)
-│       ├── agent/                  # Agente autónomo de diagnóstico, planificación y autoentrenamiento (SQLite)
-│       ├── application/            # Orquestador de flujos, guardias de seguridad y generación de reportes
-│       └── ui/                     # Interfaz de escritorio moderna (PySide6)
-│           ├── widgets/            # Tarjetas de estado, medidor de salud, comparador Antes/Después
-│           ├── views/              # Dashboard, Detalle de Memoria, Centro del Agente, Historial
-│           └── theme/              # Estilos limpios y amigables
-├── tests/                          # Pruebas unitarias y simulador de discos con fallas
-├── scripts/                        # Scripts de compilación hacia una carpeta única ejecutable
-└── dist/                           # (Generado) Carpeta única portable con RepararUSB.exe
+│       ├── main.py                     # Arranque, consentimiento inicial, ícono HCA-3 y lanzamiento del tutorial
+│       ├── assets/                     # Logo HCA-3 (logo_hca3_watermark.png, logo_hca3_icon.png, logo_hca3.ico)
+│       ├── config/                     # settings.py (rutas portables/assets) y consent.py (permisos y privacidad)
+│       ├── domain/                     # enums.py y models.py (DriveSnapshot, DiagnosisResult, RepairPlan, BeforeAfterReport)
+│       ├── infrastructure/             # safety.py, command_runner.py, drive_detector.py, repair_engines.py, fake_capacity.py, backup_service.py
+│       ├── agent/                      # diagnostic_agent.py, memory_store.py, online_knowledge.py, simulator.py
+│       ├── application/                # repair_orchestrator.py y report_exporter.py (HTML Antes/Después)
+│       └── ui/                         # main_window.py, dialogs.py, theme.py, workers.py
+│           └── widgets/                # health_gauge.py, before_after_view.py, agent_panel.py, history_panel.py, watermark_overlay.py
+└── tests/                              # Suite pytest (12 pruebas unitarias e integración)
+    ├── test_safety.py
+    ├── test_agent_learning.py
+    ├── test_consent_and_privacy.py
+    └── test_report_exporter.py
 ```
 
 ---
 
-## 2. Diseño del Agente Inteligente con Autoaprendizaje
+## 2. Diseño del Agente Inteligente (Local + Expansión Online Segura)
 
-El agente opera **100% de forma local y determinista-adaptativa** (sin requerir APIs de pago ni conexión obligatoria a internet), guardando su conocimiento en una base de datos SQLite dentro de la carpeta de datos de la aplicación (`data/agent_memory.db`).
+El agente opera **principalmente de forma local y sin conexión**, guardando su memoria en `data/agent_memory.db` (SQLite portable), y cuenta con un módulo opcional de **investigación online unidireccional** (solo descarga técnica, cero extracción de datos).
 
-### Ciclo Operativo del Agente (OODA + Aprendizaje)
+### Ciclo Operativo del Agente (OODA + Autoentrenamiento)
 
 1. **Observar (Snapshot ANTES):**
-   - Recolecta una huella estructurada del dispositivo (`DriveSnapshot`): tipo de medio (`USB`, `SD`, `SSD`, `HDD`), bus (`USB`, `NVMe`, `SATA`), capacidad reportada, estado operacional, estilo de partición (`MBR`, `GPT`, `RAW`, `Uninitialized`), sistema de archivos, estado `ReadOnly`, telemetría S.M.A.R.T. (`HealthStatus`, `Wear`, `Temperature`, `ReadErrors`, `WriteErrors`), presencia de archivos ocultos/accesos directos sospechosos y prueba rápida de lectura/escritura.
-   - Calcula un **Índice de Salud (0 a 100)** explicable.
+   - `DriveDetector` captura una fotografía completa (`DriveSnapshot`): tipo de medio (`USB`, `SD`, `SSD`, `HDD`, `EXTERNAL`), bus, `VID/PID`, capacidad, espacio libre, tabla de particiones, sistema de archivos, banderas `Offline`/`ReadOnly`/`WriteProtect`, S.M.A.R.T. (`HealthStatus`, `Wear`, `Temperature`, errores, `TRIM`), presencia de virus de accesos directos y acceso real de lectura/escritura.
+   - Calcula un **Puntaje de Salud (0–100%)** y una `symptom_signature()` estable.
 
 2. **Diagnosticar (Clasificación Híbrida):**
-   - **Capa 1 — Reglas de Seguridad y Hardware:** Detecta indicadores críticos de hardware (ej. `0 bytes / No Media`, `SMART Unhealthy`, bloqueo NAND irreversible) y bloquea acciones peligrosas.
-   - **Capa 2 — Memoria Episódica y Similitud de Casos (Case-Based Reasoning):** Busca en `agent_memory.db` casos históricos con la misma firma de síntomas y tipo de medio/bus.
-   - **Capa 3 — Puntuación Adaptativa (Modelo Bayesiano Beta-Binomial + UCB):** Para cada estrategia aplicable, calcula su probabilidad estimada de éxito y nivel de confianza según los resultados reales obtenidos anteriormente.
+   - **Capa 1 — Reglas de Hardware y Seguridad:** Detecta `0 bytes / No Media`, `SMART Unhealthy` o desgaste NAND `>= 95%` y bloquea acciones destructivas.
+   - **Capa 2 — Memoria Episódica y Fabricantes (`memory_store.py`):** Consulta casos previos con la misma firma de síntomas y traduce el `VID/PID` al fabricante/controlador USB.
+   - **Capa 3 — Scoring Bayesiano Beta-Binomial + UCB:** Estima la probabilidad de éxito de cada estrategia según los resultados reales y simulados acumulados.
 
-3. **Actuar (Ejecución Escalonada y Adaptativa):**
-   - Construye un `RepairPlan` ordenado de **menor riesgo (sin pérdida de datos)** a **mayor intervención (estructural con confirmación)**.
-   - Si un paso no resuelve el problema o devuelve un error específico, el agente reevalúa el estado intermedio y selecciona el siguiente plan candidato (por ejemplo, si `clear readonly` reporta éxito pero la escritura sigue bloqueada, reclasifica el caso como bloqueo físico NAND).
+3. **Expansión Online Segura (`online_knowledge.py` — Opcional):**
+   - Si el usuario autoriza el aprendizaje online y el agente detecta poca experiencia en una firma nueva (o el usuario pulsa *"Descargar Conocimiento y Entrenar desde Internet"*):
+     - Consulta únicamente la API oficial de búsqueda de **Microsoft Learn** y el catálogo público de **USB IDs** (`usb.ids`).
+     - Filtra cualquier comando detectado mediante la lista blanca estricta `SafetyGuard.validate_safe_command_string()`.
+     - Almacena las referencias en la tabla `online_knowledge` de SQLite, actualiza `usb_vendors` y refuerza los pesos Bayesianos locales.
+   - **Privacidad garantizada:** Nunca se suben archivos, rutas locales ni datos personales del dispositivo.
 
-4. **Verificar y Aprender (Snapshot DESPUÉS + Recompensa):**
-   - Toma un nuevo `DriveSnapshot` completo (**DESPUÉS**).
-   - Genera la comparativa **Antes vs. Después** (Δ Salud, estado de montaje, sistema de archivos, lectura/escritura, errores corregidos, velocidad).
-   - Calcula la recompensa real del episodio:
-     - Éxito total de reparación lógica (+1.0)
-     - Mejora parcial (+0.4)
-     - Sin efecto (0.0)
-     - Falsa alarma / confirmación de fallo físico (actualiza el clasificador de hardware para detectarlo más rápido en el futuro)
-   - Registra el episodio en `agent_memory.db`, actualiza los pesos de cada estrategia y recalibra las reglas aprendidas.
-   - Incluye un **modo de entrenamiento simulado** (banco de escenarios sintéticos de fallas) para pre-entrenar y validar al agente sin arriesgar memorias reales.
+4. **Actuar, Verificar y Aprender (Snapshot DESPUÉS):**
+   - `RepairOrchestrator` ejecuta el `RepairPlan` en un hilo de fondo (`TaskWorker`), respetando siempre la confirmación explícita antes de formatear y el respaldo previo en `data/respaldos/`.
+   - Captura un nuevo `DriveSnapshot` (**DESPUÉS**), calcula `ΔSalud` y la recompensa real, actualiza `strategy_stats` y `episodes` en SQLite y genera automáticamente el informe HTML en `data/reportes/`.
+
+5. **Laboratorio de Entrenamiento Simulado (`simulator.py`):**
+   - Incluye 10 arquetipos realistas de fallas (virus de accesos directos, RAW, ReadOnly software vs. bloqueo NAND físico, SSD sin TRIM, post-ISO sin asignar, capacidad falsa, disco offline, 0 bytes No Media y S.M.A.R.T. crítico) para entrenar al agente de forma segura sin arriesgar discos reales.
 
 ---
 
-## 3. Experiencia de Usuario (UI Limpia y Antes/Después)
+## 3. Interfaz de Escritorio y Empaquetado Portable
 
-- **Detección automática:** Al conectar una USB, SD o SSD externo, aparece inmediatamente en el panel lateral con su ícono, capacidad y semáforo de salud.
-- **Vista de Estado Actual:** Muestra de forma clara y sin jerga innecesaria qué tiene la memoria hoy, si es seguro repararla y si existe riesgo de pérdida de datos.
-- **Vista Antes y Después:** Comparación lado a lado de todas las métricas clave (Salud %, Sistema de Archivos, Acceso Escritura, Partición, Errores, Diagnóstico) con exportación de informe.
-- **Carpeta Única Ejecutable:** Compilación portable (`PyInstaller --onedir --windowed --uac-admin`) que genera una sola carpeta con `RepararUSB.exe` listo para abrir con doble clic (solicitando automáticamente permisos de Administrador para `diskpart`/`chkdsk`/`Repair-Volume`).
+- **Bienvenida y Gobernanza (`dialogs.py`):**
+  - `ConsentDialog`: permisos iniciales y Política de Privacidad de Datos (guardados en `data/user_consent.json`).
+  - `TutorialDialog`: guía interactiva de 6 pasos accesible al inicio y desde el botón **"Tutorial"**.
+- **Ventana Principal (`main_window.py`):**
+  - Barra lateral de detección automática en tiempo real.
+  - 4 pestañas limpias: **Estado Actual y Reparación**, **Antes y Después**, **Agente Inteligente** e **Historial**.
+  - **Marca de agua HCA-3 (`watermark_overlay.py`):** superposición translúcida en la esquina inferior derecha con `WA_TransparentForMouseEvents` para no interferir con la interacción.
+- **Carpeta Ejecutable Única (`scripts/build_portable.ps1`):**
+  - Compila con `PyInstaller --onedir --windowed --uac-admin --icon logo_hca3.ico --add-data assets` en `RepararUSB_Ejecutable/RepararUSB.exe`, incluyendo automáticamente elevación UAC de Administrador y carpeta `data/` portable.

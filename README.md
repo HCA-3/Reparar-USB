@@ -1,20 +1,18 @@
-# Reparar-USB — Suite Inteligente de Diagnóstico y Reparación de Memorias
+# Reparar-USB — Suite Inteligente de Diagnóstico y Reparación de Memorias (HCA-3)
 
-Aplicación de escritorio para Windows (Python + PySide6) diseñada para diagnosticar, reparar y monitorear memorias de almacenamiento (**USB, Pendrive, tarjetas SD/MicroSD, SSD NVMe/SATA y discos externos**), con **agente inteligente autoentrenable (local + expansión online)** y comparativa visual de **Antes y Después**.
+Aplicación de escritorio para Windows (**Python 3.11 + PySide6**) diseñada para diagnosticar, reparar y monitorear todo tipo de memorias de almacenamiento (**USB, Pendrive, tarjetas SD/MicroSD, SSD NVMe/SATA y discos externos**), incorporando un **agente inteligente autoentrenable (local + expansión online controlada)**, pantalla de **Permisos y Política de Privacidad**, **Tutorial Interactivo paso a paso**, comparativa visual de **Antes y Después** y marca de agua oficial **HCA-3**.
 
 ---
 
 ## Inicio Rápido (Doble Clic)
 
 1. Abre la carpeta única portable **`RepararUSB_Ejecutable/`**.
-2. Haz doble clic en **`RepararUSB.exe`** (Windows solicitará permisos de Administrador automáticamente para poder ejecutar `diskpart`, `chkdsk`, `Repair-Volume`, `fsutil` y `pnputil`).
-3. En el primer inicio, revisa y acepta los **Permisos y la Política de Privacidad de Datos** (garantía de cero extracción de datos: internet solo se usa opcionalmente para descargar documentación técnica y entrenar al agente).
-4. Sigue el **Tutorial Interactivo paso a paso** (también disponible en cualquier momento desde el botón **"Tutorial"** en la barra superior).
-5. Conecta tu memoria USB, Pendrive, tarjeta SD o SSD externo: aparecerá automáticamente en el panel izquierdo con su **Estado Actual** y diagnóstico del agente.
+2. Haz doble clic en **`RepararUSB.exe`** (incluye el ícono oficial **HCA-3** y solicita permisos de Administrador automáticamente mediante UAC para poder ejecutar `diskpart`, `chkdsk`, `Repair-Volume`, `fsutil` y `pnputil`).
+3. En el primer inicio, revisa y acepta los **Permisos** y la **Política de Privacidad de Datos** (garantía de cero extracción de datos: internet solo se usa de forma opcional para descargar documentación técnica oficial y entrenar al agente).
+4. Recorre el **Tutorial Interactivo de 6 pasos** (también disponible en cualquier momento desde el botón **"Tutorial"** en la barra superior).
+5. Conecta tu memoria USB, Pendrive, tarjeta SD o SSD externo: aparecerá automáticamente en el panel izquierdo con su **Estado Actual** y el diagnóstico del agente.
 
-> Consulta la documentación completa de privacidad y guía en [docs/03_politica_privacidad_y_tutorial.md](docs/03_politica_privacidad_y_tutorial.md).
-
-> Si deseas recompilar el ejecutable tras modificar el código fuente, ejecuta:
+> Para recompilar la carpeta ejecutable única tras editar el código fuente:
 > ```powershell
 > .\scripts\build_portable.ps1
 > ```
@@ -23,22 +21,35 @@ Aplicación de escritorio para Windows (Python + PySide6) diseñada para diagnos
 
 ## Funcionalidades Principales
 
-- **Detección en tiempo real y Estado Actual:** Salud (0–100%), tipo de memoria, sistema de archivos, partición, estado de escritura, fabricante USB (VID/PID) y telemetría **S.M.A.R.T.** (desgaste NAND, temperatura, errores, estado TRIM).
-- **Reparación integral de fallas lógicas:**
-  - Limpieza de virus de accesos directos y recuperación de archivos ocultos (`attrib -h -s -r /s /d` + cuarentena de `.lnk`/`autorun.inf`).
-  - Reparación de sistema de archivos sin pérdida de datos (`CHKDSK /f /x`).
-  - Desbloqueo de protección contra escritura por software (Registro `WriteProtect` + `Diskpart`).
-  - Reconstrucción de particiones RAW o espacio sin asignar (`Diskpart clean` + partición al 100% + formato óptimo `exFAT`/`NTFS`/`FAT32`).
-  - **Detector y reparador de capacidad falsa (Fake USB/SD):** verifica escritura/lectura real con SHA-256 y permite limitar la partición a la capacidad física real.
-  - **Optimización SSD TRIM:** activa y ejecuta `Optimize-Volume -ReTrim`.
-  - **Reinicio seguro de controlador USB PnP.**
-- **Detección estricta de daño de hardware:** identifica bloqueos físicos NAND irreversibles, estado `0 bytes / No Media` persistente y S.M.A.R.T. crítico para detener escrituras peligrosas y proteger tus datos.
-- **Escudo Anti-Accidentes y Modo Rescate:** bloquea siempre modificaciones destructivas sobre el disco del sistema (`C:`), exige confirmación antes de formatear y ofrece respaldo rápido previo en `data/respaldos/`.
-- **Comparativa visual Antes vs. Después + Reporte HTML:** medidores de salud lado a lado, tabla de cambios, pasos ejecutados y exportación automática en `data/reportes/`.
-- **Agente Inteligente con Autoaprendizaje Local + Conocimiento Online:**
-  - Aprende de cada memoria real reparada guardando su experiencia en `data/agent_memory.db` (SQLite con modelo Bayesiano).
-  - Incluye **Laboratorio de Entrenamiento Simulado** integrado para entrenar al agente sin arriesgar discos reales.
-  - Cuando encuentra síntomas nuevos o se solicita manualmente, consulta fuentes oficiales en internet (**Microsoft Learn** y **USB IDs**), valida los comandos contra una lista blanca de seguridad y entrena su base local.
+- **Estado Actual en Tiempo Real:** detección automática al conectar/desconectar unidades, medidor circular de salud (0–100%), tipo de medio, bus, sistema de archivos, tabla de particiones, lectura/escritura real, fabricante USB (`VID/PID`) y telemetría **S.M.A.R.T.** (desgaste NAND, temperatura, errores, TRIM).
+- **Reparación Integral de Fallas Lógicas / Software:**
+  - **Virus de accesos directos y archivos ocultos:** recuperación de atributos (`attrib -h -s -r /s /d`) y cuarentena de `.lnk`, `autorun.inf` y scripts sospechosos.
+  - **Errores de sistema de archivos:** reparación sin pérdida de datos (`CHKDSK /f /x`).
+  - **Protección contra escritura por software (`Read-Only`):** limpieza de Registro (`StorageDevicePolicies\WriteProtect`) y atributos en `Diskpart`.
+  - **Unidades en RAW, sin letra, offline o con espacio sin asignar:** montaje, asignación de letra o reconstrucción limpia (`MBR/GPT` + `exFAT`/`NTFS`/`FAT32`) al 100% de la capacidad.
+  - **Detector y reparador de capacidad falsa (Fake USB/SD):** verifica escritura y lectura real por bloques con `SHA-256` y permite limitar la partición a la capacidad física real para eliminar la corrupción.
+  - **Optimización SSD TRIM:** habilita `DisableDeleteNotify=0` y ejecuta `Optimize-Volume -ReTrim`.
+  - **Reinicio seguro de controlador USB PnP (`pnputil`).**
+- **Límite Estricto de Hardware:** detecta bloqueo físico NAND irreversible, `0 bytes / No Media` persistente y S.M.A.R.T. crítico para detener escrituras destructivas y proteger los datos restantes.
+- **Escudo Anti-Accidentes y Modo Rescate:** bloquea permanentemente operaciones destructivas sobre el disco del sistema (`C:`), exige confirmación explícita antes de formatear y ofrece respaldo rápido previo en `data/respaldos/`.
+- **Comparativa Visual Antes vs. Después + Reporte HTML:** dos medidores de salud lado a lado, tabla de cambios, detalle de pasos ejecutados y exportación a informe HTML autónomo en `data/reportes/`.
+- **Agente Autónomo con Autoaprendizaje Local + Expansión Online:**
+  - Aprende de cada reparación real (modelo Bayesiano en SQLite `data/agent_memory.db`).
+  - Incluye **Laboratorio de Entrenamiento Simulado** integrado para entrenar al agente sin riesgo.
+  - Con autorización del usuario, descarga documentación técnica oficial (**Microsoft Learn**) y catálogo público de fabricantes (**USB IDs**), filtra comandos mediante lista blanca de seguridad (`SafetyGuard`) y entrena su base local.
+- **Permisos, Privacidad de Datos y Tutorial Interactivo:**
+  - Consentimiento explícito al primer inicio y botón **"Privacidad y Permisos"** siempre visible.
+  - Garantía clara de **cero extracción de datos del dispositivo**.
+  - Guía interactiva de 6 pasos accesible desde el botón **"Tutorial"**.
+  - **Identidad visual HCA-3:** marca de agua translúcida fija en la esquina inferior derecha (sin bloquear clics) e ícono oficial en ventana y ejecutable.
+
+---
+
+## Documentación del Proyecto
+
+- [01 — Investigación Técnica de Reparación de Memorias (Software vs. Hardware)](docs/01_investigacion_reparacion.md)
+- [02 — Arquitectura del Sistema, Agente de Autoaprendizaje y Conocimiento Online](docs/02_arquitectura_y_agente.md)
+- [03 — Política de Privacidad de Datos, Permisos y Tutorial de Uso](docs/03_politica_privacidad_y_tutorial.md)
 
 ---
 
@@ -46,33 +57,49 @@ Aplicación de escritorio para Windows (Python + PySide6) diseñada para diagnos
 
 ```text
 Reparar-USB/
-├── RepararUSB_Ejecutable/          # Carpeta única portable lista para doble clic (RepararUSB.exe)
-├── docs/                           # Investigación técnica y diseño de arquitectura
+├── RepararUSB_Ejecutable/              # (Generado) Carpeta única portable lista para doble clic (RepararUSB.exe)
+├── docs/                               # Documentación técnica, arquitectura, privacidad y tutorial
 │   ├── 01_investigacion_reparacion.md
-│   └── 02_arquitectura_y_agente.md
+│   ├── 02_arquitectura_y_agente.md
+│   └── 03_politica_privacidad_y_tutorial.md
 ├── scripts/
-│   └── build_portable.ps1          # Compilador portable en una sola carpeta (--onedir --uac-admin)
+│   └── build_portable.ps1              # Compilador portable (--onedir --windowed --uac-admin --icon)
 ├── src/
 │   └── reparar_usb/
-│       ├── main.py                 # Punto de entrada de la app
-│       ├── config/                 # Configuración, permisos, privacidad y rutas portables
-│       ├── assets/                 # Logo HCA-3 (marca de agua transparente e ícono .ico)
-│       ├── domain/                 # Modelos y enumeraciones puras
-│       ├── infrastructure/         # Motores Windows (Detector, SafetyGuard, Diskpart, CHKDSK, FakeCapacity, Backup)
-│       ├── agent/                  # Agente diagnóstico, memoria SQLite, investigador online y laboratorio simulado
-│       ├── application/            # Orquestador de flujos y exportador HTML Antes/Después
-│       └── ui/                     # Interfaz gráfica PySide6 (Ventana principal, Medidor, Antes/Después, Agente, Historial)
-├── tests/                          # Pruebas automatizadas (pytest)
+│       ├── main.py                     # Punto de entrada, permisos iniciales, ícono y arranque
+│       ├── assets/                     # Logo HCA-3 (marca de agua PNG transparente e ícono .ico/.png)
+│       ├── config/                     # Configuración portable (settings.py) y consentimiento/privacidad (consent.py)
+│       ├── domain/                     # Modelos y enumeraciones puras (DriveSnapshot, Diagnosis, BeforeAfterReport)
+│       ├── infrastructure/             # Motores Windows (Detector, SafetyGuard, RepairEngines, FakeCapacity, Backup)
+│       ├── agent/                      # Agente diagnóstico, SQLite memory_store, online_knowledge y simulator
+│       ├── application/                # Orquestador de flujos y exportador HTML Antes/Después
+│       └── ui/                         # Interfaz PySide6 (MainWindow, Dialogs, Theme, Workers)
+│           └── widgets/                # HealthGauge, BeforeAfterView, AgentPanel, HistoryPanel, WatermarkOverlay
+├── tests/                              # Pruebas automatizadas con pytest (12 pruebas)
+│   ├── test_safety.py
+│   ├── test_agent_learning.py
+│   ├── test_consent_and_privacy.py
+│   └── test_report_exporter.py
 ├── requirements.txt
 └── pyproject.toml
 ```
 
 ---
 
-## Desarrollo y Pruebas
+## Desarrollo, Pruebas y Compilación
 
 ```powershell
+# 1. Crear entorno virtual e instalar dependencias
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 2. Ejecutar suite completa de pruebas (12 pruebas)
 .\.venv\Scripts\python.exe -m pytest -v
+
+# 3. Ejecutar desde código fuente
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\python.exe -m reparar_usb.main
+
+# 4. Compilar la carpeta ejecutable única portable (RepararUSB_Ejecutable/RepararUSB.exe)
+.\scripts\build_portable.ps1
 ```
