@@ -11,6 +11,8 @@ env/
 
 # Build / Packaging temporales
 build/
+dist/
+RepararUSB_Ejecutable/
 *.spec
 *.egg-info/
 
