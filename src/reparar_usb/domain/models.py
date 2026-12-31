@@ -87,8 +87,19 @@ class DriveSnapshot:
         return round(unallocated / self.size_bytes, 3)
 
     @property
+    def preferred_name(self) -> str:
+        """Nombre principal visible: etiqueta de la memoria si tiene, o el modelo físico."""
+        label = (self.volume_label or "").strip()
+        if label:
+            return label
+        return self.friendly_name
+
+    @property
     def display_title(self) -> str:
         letter = f"({self.drive_letter}:)" if self.drive_letter else "(Sin letra)"
+        label = (self.volume_label or "").strip()
+        if label:
+            return f"{label} {letter} — {self.friendly_name}"
         return f"Disco {self.disk_number} {letter} — {self.friendly_name}"
 
     def symptom_signature(self) -> str:

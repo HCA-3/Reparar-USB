@@ -91,3 +91,26 @@ def test_agent_chatbot_replies_and_problem_alerts() -> None:
     chat.update_progress(72, "Verificando integridad...", state="normal")
     assert chat.progress_widget.pct_lbl.text() == "72%"
     assert "72%" in chat.bot_status_pill.text()
+
+
+def test_drive_volume_label_appears_prominently() -> None:
+    named = DriveSnapshot(
+        disk_number=2,
+        friendly_name="Kingston DataTraveler 3.0",
+        media_kind=MediaKind.USB,
+        drive_letter="E",
+        volume_label="MI_USB_TRABAJO",
+    )
+    assert named.preferred_name == "MI_USB_TRABAJO"
+    assert "MI_USB_TRABAJO" in named.display_title
+    assert "Kingston DataTraveler 3.0" in named.display_title
+
+    unnamed = DriveSnapshot(
+        disk_number=3,
+        friendly_name="SanDisk Ultra",
+        media_kind=MediaKind.USB,
+        drive_letter="F",
+        volume_label="",
+    )
+    assert unnamed.preferred_name == "SanDisk Ultra"
+    assert "SanDisk Ultra" in unnamed.display_title

@@ -133,7 +133,7 @@ class AgentChatWidget(QFrame):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setMinimumHeight(230)
+        self.scroll.setMinimumHeight(270)
         self.scroll.setStyleSheet("QScrollArea { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }")
 
         self.messages_container = QWidget()
@@ -246,7 +246,7 @@ class AgentChatWidget(QFrame):
 
         bubble = QFrame()
         bubble.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
-        bubble.setMaximumWidth(560)
+        bubble.setMaximumWidth(640)
 
         styles = {
             "user": "background: #2563eb; color: #ffffff; border-radius: 12px; border: none;",

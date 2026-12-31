@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSplitter,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -56,8 +57,8 @@ class MainWindow(QMainWindow):
         self._is_busy = False
 
         self.setWindowTitle(f"{APP_NAME} v{__version__} — Diagnóstico y Reparación Inteligente de Memorias")
-        self.resize(1220, 780)
-        self.setMinimumSize(1020, 660)
+        self.resize(1340, 850)
+        self.setMinimumSize(1080, 700)
 
         self._build_ui()
         self._watermark = WatermarkOverlay(self, width_px=126, opacity=0.25, margin=18)
@@ -74,13 +75,13 @@ class MainWindow(QMainWindow):
         # 1) Barra superior
         header = QFrame()
         header.setObjectName("HeaderBar")
-        header.setFixedHeight(64)
+        header.setMinimumHeight(68)
         h_row = QHBoxLayout(header)
-        h_row.setContentsMargins(18, 8, 18, 8)
-        h_row.setSpacing(12)
+        h_row.setContentsMargins(16, 10, 16, 10)
+        h_row.setSpacing(10)
 
         brand_col = QVBoxLayout()
-        brand_col.setSpacing(0)
+        brand_col.setSpacing(2)
         brand_lbl = QLabel(f"{APP_NAME}")
         brand_lbl.setStyleSheet("font-size: 18px; font-weight: 800; color: #1d4ed8; background: transparent;")
         brand_sub = QLabel("Reparación inteligente de USB, Pendrive, SD, SSD y Discos Externos")
@@ -89,7 +90,7 @@ class MainWindow(QMainWindow):
         brand_col.addWidget(brand_sub)
         h_row.addLayout(brand_col, 1)
 
-        self.internet_chk = QCheckBox("Aprendizaje online (solo descarga técnica)")
+        self.internet_chk = QCheckBox("Aprendizaje online")
         self.internet_chk.setChecked(self._consent.allow_online_agent_training)
         self.internet_chk.setToolTip(
             "Si está activo, el agente solo descarga documentación oficial para entrenarse y mejorar diagnósticos. Nunca extrae ni sube datos."
@@ -98,7 +99,7 @@ class MainWindow(QMainWindow):
         h_row.addWidget(self.internet_chk)
 
         admin_ok = is_admin()
-        self.admin_pill = QLabel("Modo Administrador" if admin_ok else "Sin permisos Admin (solo diagnóstico)")
+        self.admin_pill = QLabel("Administrador" if admin_ok else "Sin Admin (solo diagnóstico)")
         self.admin_pill.setObjectName("PillOk" if admin_ok else "PillWarn")
         h_row.addWidget(self.admin_pill)
 
@@ -107,28 +108,30 @@ class MainWindow(QMainWindow):
         self.tutorial_btn.clicked.connect(self.open_tutorial)
         h_row.addWidget(self.tutorial_btn)
 
-        self.privacy_btn = QPushButton("Privacidad y Permisos")
+        self.privacy_btn = QPushButton("Privacidad")
         self.privacy_btn.setToolTip("Ver Política de Privacidad de Datos y administrar permisos")
         self.privacy_btn.clicked.connect(self.open_privacy_and_permissions)
         h_row.addWidget(self.privacy_btn)
 
-        self.refresh_btn = QPushButton("Actualizar Memorias")
+        self.refresh_btn = QPushButton("Actualizar")
+        self.refresh_btn.setToolTip("Volver a escanear las memorias conectadas")
         self.refresh_btn.clicked.connect(self.refresh_drives)
         h_row.addWidget(self.refresh_btn)
 
         main_v.addWidget(header)
 
-        # 2) Cuerpo principal: Barra lateral izquierda + Pestañas derechas
-        body = QHBoxLayout()
-        body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(0)
+        # 2) Cuerpo principal con divisor ajustable (QSplitter): Barra lateral izquierda + Pestañas derechas
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.setHandleWidth(2)
+        splitter.setChildrenCollapsible(False)
 
         sidebar = QFrame()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(300)
+        sidebar.setMinimumWidth(310)
+        sidebar.setMaximumWidth(460)
         s_col = QVBoxLayout(sidebar)
-        s_col.setContentsMargins(10, 14, 10, 12)
-        s_col.setSpacing(8)
+        s_col.setContentsMargins(12, 14, 12, 12)
+        s_col.setSpacing(10)
 
         s_hdr = QHBoxLayout()
         s_title = QLabel("Memorias Conectadas")
@@ -139,12 +142,16 @@ class MainWindow(QMainWindow):
         s_hdr.addWidget(self.drive_count_pill)
         s_col.addLayout(s_hdr)
 
-        s_hint = QLabel("Conecta tu USB, SD o SSD y aparecerá automáticamente aquí.")
+        s_hint = QLabel("Conecta tu USB, SD o SSD y aparecerá con su nombre y salud actual.")
         s_hint.setObjectName("Muted")
         s_hint.setWordWrap(True)
         s_col.addWidget(s_hint)
 
         self.drive_list = QListWidget()
+        self.drive_list.setWordWrap(True)
+        self.drive_list.setUniformItemSizes(False)
+        self.drive_list.setSpacing(4)
+        self.drive_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.drive_list.currentRowChanged.connect(self._on_drive_selected)
         s_col.addWidget(self.drive_list, 1)
 
@@ -153,7 +160,7 @@ class MainWindow(QMainWindow):
         self.status_footer.setWordWrap(True)
         s_col.addWidget(self.status_footer)
 
-        body.addWidget(sidebar)
+        splitter.addWidget(sidebar)
 
         # Pestañas principales
         self.tabs = QTabWidget()
@@ -175,8 +182,9 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.agent_panel, "Agente Inteligente")
         self.tabs.addTab(self.history_panel, "Historial")
 
-        body.addWidget(self.tabs, 1)
-        main_v.addLayout(body, 1)
+        splitter.addWidget(self.tabs)
+        splitter.setSizes([340, 1000])
+        main_v.addWidget(splitter, 1)
 
     def _build_dashboard_tab(self) -> QWidget:
         wrapper = QWidget()
@@ -208,12 +216,14 @@ class MainWindow(QMainWindow):
         info_col.setSpacing(6)
 
         top_line = QHBoxLayout()
+        top_line.setSpacing(10)
         self.drive_title_lbl = QLabel("Selecciona una memoria en el panel izquierdo")
         self.drive_title_lbl.setObjectName("TitleLarge")
+        self.drive_title_lbl.setWordWrap(True)
         self.drive_badge_pill = QLabel("En espera")
         self.drive_badge_pill.setObjectName("PillInfo")
         top_line.addWidget(self.drive_title_lbl, 1)
-        top_line.addWidget(self.drive_badge_pill)
+        top_line.addWidget(self.drive_badge_pill, 0, Qt.AlignmentFlag.AlignTop)
         info_col.addLayout(top_line)
 
         self.drive_meta_lbl = QLabel("Conecta cualquier USB, Pendrive, SD, SSD o disco externo.")
@@ -221,16 +231,20 @@ class MainWindow(QMainWindow):
         self.drive_meta_lbl.setWordWrap(True)
         info_col.addWidget(self.drive_meta_lbl)
 
-        # Grid de especificaciones en tiempo real
+        # Grid de especificaciones en tiempo real (espaciado flexible con ajuste de texto)
         specs = QGridLayout()
-        specs.setHorizontalSpacing(18)
-        specs.setVerticalSpacing(6)
-        self.spec_fs = self._spec_item(specs, 0, 0, "Sistema de archivos:")
-        self.spec_size = self._spec_item(specs, 0, 1, "Capacidad / Libre:")
-        self.spec_part = self._spec_item(specs, 0, 2, "Partición / Bus:")
-        self.spec_rw = self._spec_item(specs, 1, 0, "Lectura / Escritura:")
-        self.spec_smart = self._spec_item(specs, 1, 1, "S.M.A.R.T. / Desgaste:")
-        self.spec_extra = self._spec_item(specs, 1, 2, "Protección / TRIM:")
+        specs.setHorizontalSpacing(20)
+        specs.setVerticalSpacing(10)
+        specs.setColumnStretch(0, 1)
+        specs.setColumnStretch(1, 1)
+        specs.setColumnStretch(2, 1)
+        self.spec_name = self._spec_item(specs, 0, 0, "Nombre / Etiqueta:")
+        self.spec_fs = self._spec_item(specs, 0, 1, "Sistema de archivos:")
+        self.spec_size = self._spec_item(specs, 0, 2, "Capacidad / Libre:")
+        self.spec_part = self._spec_item(specs, 1, 0, "Partición / Bus:")
+        self.spec_rw = self._spec_item(specs, 1, 1, "Lectura / Escritura:")
+        self.spec_smart = self._spec_item(specs, 1, 2, "S.M.A.R.T. / Desgaste:")
+        self.spec_extra = self._spec_item(specs, 2, 0, "Protección / TRIM:")
         info_col.addLayout(specs)
         hero_row.addLayout(info_col, 1)
         layout.addWidget(hero)
@@ -311,14 +325,15 @@ class MainWindow(QMainWindow):
 
     def _spec_item(self, grid: QGridLayout, row: int, col: int, title: str) -> QLabel:
         box = QVBoxLayout()
-        box.setSpacing(1)
+        box.setSpacing(2)
         t = QLabel(title)
         t.setObjectName("Muted")
         v = QLabel("—")
+        v.setWordWrap(True)
         v.setStyleSheet("font-weight: 600; color: #0f172a; background: transparent;")
         box.addWidget(t)
         box.addWidget(v)
-        grid.addLayout(box, row, col)
+        grid.addLayout(box, row, col, Qt.AlignmentFlag.AlignTop)
         return v
 
     def _setup_auto_refresh(self) -> None:
@@ -363,13 +378,17 @@ class MainWindow(QMainWindow):
         self.drive_list.clear()
         restore_row = 0
         for idx, drv in enumerate(drives):
-            tag = " [SISTEMA PROTEGIDO]" if drv.is_system_or_boot else ""
+            tag = " [SISTEMA]" if drv.is_system_or_boot else ""
             letter = f"{drv.drive_letter}:" if drv.drive_letter else "Sin letra"
-            text = (
-                f"{drv.friendly_name}{tag}\n"
-                f"{drv.media_kind.value} • {letter} • {drv.size_gb} GB • {drv.file_system or 'RAW'}\n"
-                f"Salud actual: {drv.health_score}%"
-            )
+            vol_label = (drv.volume_label or "").strip()
+            if vol_label:
+                line1 = f"{vol_label} ({letter}){tag}"
+                line2 = f"{drv.friendly_name}"
+            else:
+                line1 = f"{drv.friendly_name} ({letter}){tag}"
+                line2 = f"Disco {drv.disk_number} • Sin etiqueta asignada"
+            line3 = f"{drv.media_kind.value} • {drv.size_gb} GB • {drv.file_system or 'RAW'} • Salud: {drv.health_score}%"
+            text = f"{line1}\n{line2}\n{line3}"
             item = QListWidgetItem(text)
             item.setData(Qt.ItemDataRole.UserRole, drv.disk_number)
             self.drive_list.addItem(item)
@@ -415,6 +434,8 @@ class MainWindow(QMainWindow):
         else:
             self._set_pill(self.drive_badge_pill, "Estado Crítico", "PillDanger")
 
+        vol_label = (drv.volume_label or "").strip()
+        self.spec_name.setText(vol_label if vol_label else "Sin nombre (etiqueta vacía)")
         self.spec_fs.setText(drv.file_system or "RAW / Sin formato")
         self.spec_size.setText(f"{drv.size_gb} GB / {drv.free_gb} GB libre")
         self.spec_part.setText(f"{drv.partition_style} / {drv.bus_type}")

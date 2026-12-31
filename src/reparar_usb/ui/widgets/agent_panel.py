@@ -117,6 +117,7 @@ class AgentPanel(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
         self.table.verticalHeader().setVisible(False)
+        self.table.setWordWrap(True)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         t_layout.addWidget(self.table)
         layout.addWidget(tbl_card, 1)
@@ -166,3 +167,4 @@ class AgentPanel(QWidget):
             self.table.setItem(idx, 3, QTableWidgetItem(str(item["failures"])))
             prob_pct = f"{round(float(item['prob']) * 100, 1)}%"
             self.table.setItem(idx, 4, QTableWidgetItem(prob_pct))
+        self.table.resizeRowsToContents()

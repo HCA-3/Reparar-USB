@@ -106,8 +106,9 @@ class BeforeAfterView(QWidget):
         self.table.setHorizontalHeaderLabels(["Parámetro", "Antes", "Después"])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.verticalHeader().setVisible(False)
+        self.table.setWordWrap(True)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.table.setMinimumHeight(290)
+        self.table.setMinimumHeight(310)
         t_layout.addWidget(self.table)
         layout.addWidget(table_card)
 
@@ -126,8 +127,9 @@ class BeforeAfterView(QWidget):
         self.steps_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self.steps_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         self.steps_table.verticalHeader().setVisible(False)
+        self.steps_table.setWordWrap(True)
         self.steps_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.steps_table.setMinimumHeight(160)
+        self.steps_table.setMinimumHeight(180)
         s_layout.addWidget(self.steps_table)
         layout.addWidget(steps_card)
         layout.addStretch()
@@ -161,7 +163,7 @@ class BeforeAfterView(QWidget):
         after = report.after
         sign = "+" if report.health_delta >= 0 else ""
 
-        self.title_lbl.setText(f"Antes vs. Después — {before.friendly_name}")
+        self.title_lbl.setText(f"Antes vs. Después — {before.display_title}")
         self.subtitle_lbl.setText(
             f"Reporte {report.report_id} | {report.created_at} | Tipo: {before.media_kind.value}"
             + (f" | Respaldo: {report.backup_path}" if report.backup_path else "")
@@ -215,12 +217,15 @@ class BeforeAfterView(QWidget):
                 item_after.setForeground(Qt.GlobalColor.darkGreen)
             self.table.setItem(r_idx, 2, item_after)
 
+        self.table.resizeRowsToContents()
+
         self.steps_table.setRowCount(len(report.steps))
         for idx, st in enumerate(report.steps):
             self.steps_table.setItem(idx, 0, QTableWidgetItem(st.status.value.upper()))
             self.steps_table.setItem(idx, 1, QTableWidgetItem(st.title))
             self.steps_table.setItem(idx, 2, QTableWidgetItem(st.message))
             self.steps_table.setItem(idx, 3, QTableWidgetItem(f"{st.duration_sec}s"))
+        self.steps_table.resizeRowsToContents()
 
     def _on_export_html(self) -> None:
         if not self._current_report:

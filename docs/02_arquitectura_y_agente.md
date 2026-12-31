@@ -24,7 +24,7 @@ Reparar-USB/
 │       ├── application/                # repair_orchestrator.py y report_exporter.py (HTML Antes/Después)
 │       └── ui/                         # main_window.py, dialogs.py, theme.py, workers.py
 │           └── widgets/                # agent_chat.py (Chatbot + %), health_gauge.py, before_after_view.py, agent_panel.py, history_panel.py, watermark_overlay.py
-└── tests/                              # Suite pytest (14 pruebas unitarias e integración)
+└── tests/                              # Suite pytest (15 pruebas unitarias e integración)
     ├── test_safety.py
     ├── test_agent_learning.py
     ├── test_chatbot_and_progress.py

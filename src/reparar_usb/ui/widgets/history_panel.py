@@ -77,6 +77,7 @@ class HistoryPanel(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(6, QHeaderView.ResizeMode.Stretch)
         self.table.verticalHeader().setVisible(False)
+        self.table.setWordWrap(True)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         c_layout.addWidget(self.table)
         layout.addWidget(card, 1)
@@ -101,6 +102,7 @@ class HistoryPanel(QWidget):
             self.table.setItem(idx, 4, QTableWidgetItem(before_after))
             self.table.setItem(idx, 5, QTableWidgetItem(verdict))
             self.table.setItem(idx, 6, QTableWidgetItem(str(ep["learning_note"])))
+        self.table.resizeRowsToContents()
 
     @staticmethod
     def _open_dir(path: Path) -> None:

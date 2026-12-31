@@ -163,8 +163,8 @@ QListWidget {
 QListWidget::item {
     border: 1px solid #e2e8f0;
     border-radius: 10px;
-    margin: 4px 8px;
-    padding: 8px;
+    margin: 4px 4px;
+    padding: 10px 12px;
     background-color: #f8fafc;
 }
 

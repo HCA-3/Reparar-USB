@@ -76,7 +76,7 @@ Reparar-USB/
 │       ├── application/                # Orquestador de flujos y exportador HTML Antes/Después
 │       └── ui/                         # Interfaz PySide6 (MainWindow, Dialogs, Theme, Workers)
 │           └── widgets/                # AgentChatWidget, ProcessProgressBar, HealthGauge, BeforeAfterView, AgentPanel, HistoryPanel, WatermarkOverlay
-├── tests/                              # Pruebas automatizadas con pytest (14 pruebas)
+├── tests/                              # Pruebas automatizadas con pytest (15 pruebas)
 │   ├── test_safety.py
 │   ├── test_agent_learning.py
 │   ├── test_chatbot_and_progress.py
@@ -95,7 +95,7 @@ Reparar-USB/
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 2. Ejecutar suite completa de pruebas (14 pruebas)
+# 2. Ejecutar suite completa de pruebas (15 pruebas)
 .\.venv\Scripts\python.exe -m pytest -v
 
 # 3. Ejecutar desde código fuente
