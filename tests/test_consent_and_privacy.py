@@ -2,7 +2,13 @@
 
 from pathlib import Path
 
-from reparar_usb.config import PRIVACY_POLICY_HTML, ConsentManager, UserConsent
+from reparar_usb.config import PRIVACY_POLICY_HTML, ConsentManager, UserConsent, resolve_asset_path
+
+
+def test_hca3_logo_assets_exist() -> None:
+    assert resolve_asset_path("logo_hca3_watermark.png").exists()
+    assert resolve_asset_path("logo_hca3_icon.png").exists()
+    assert resolve_asset_path("logo_hca3.ico").exists()
 
 
 def test_consent_lifecycle_and_persistence(tmp_path: Path) -> None:

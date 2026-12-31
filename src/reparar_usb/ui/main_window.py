@@ -32,7 +32,7 @@ from reparar_usb.infrastructure.backup_service import BackupResult, quick_backup
 from reparar_usb.infrastructure.drive_detector import compute_health_score
 
 from .dialogs import ConsentDialog, TutorialDialog
-from .widgets import AgentPanel, BeforeAfterView, HealthGauge, HistoryPanel
+from .widgets import AgentPanel, BeforeAfterView, HealthGauge, HistoryPanel, WatermarkOverlay
 from .workers import TaskWorker
 
 
@@ -61,6 +61,7 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1020, 660)
 
         self._build_ui()
+        self._watermark = WatermarkOverlay(self, width_px=126, opacity=0.25, margin=18)
         self._setup_auto_refresh()
         self.refresh_drives()
 
@@ -753,6 +754,11 @@ class MainWindow(QMainWindow):
         self._set_busy(False, f"Error: {err}")
         self.live_log.appendPlainText(f"[ERROR] {err}")
         QMessageBox.critical(self, "Error en la operación", err)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if hasattr(self, "_watermark") and self._watermark is not None:
+            self._watermark.reposition()
 
     def closeEvent(self, event) -> None:  # noqa: N802
         if hasattr(self, "_poll_timer") and self._poll_timer.isActive():

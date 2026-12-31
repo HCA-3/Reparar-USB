@@ -4,7 +4,7 @@ from .consent import (
     ConsentManager,
     UserConsent,
 )
-from .settings import AppSettings, get_settings
+from .settings import AppSettings, get_settings, resolve_asset_path
 
 __all__ = [
     "AppSettings",
@@ -13,4 +13,5 @@ __all__ = [
     "PRIVACY_POLICY_VERSION",
     "UserConsent",
     "get_settings",
+    "resolve_asset_path",
 ]

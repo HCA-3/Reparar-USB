@@ -22,6 +22,18 @@ def resolve_app_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
+def resolve_asset_path(filename: str) -> Path:
+    """Resuelve la ruta de un recurso estático (assets/) tanto en desarrollo como compilado."""
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            candidate = Path(meipass) / "reparar_usb" / "assets" / filename
+            if candidate.exists():
+                return candidate
+        return Path(sys.executable).resolve().parent / "_internal" / "reparar_usb" / "assets" / filename
+    return Path(__file__).resolve().parents[1] / "assets" / filename
+
+
 @dataclass(frozen=True)
 class AppSettings:
     app_name: str

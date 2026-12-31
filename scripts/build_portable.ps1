@@ -18,6 +18,9 @@ if (Test-Path $DistRoot) { Remove-Item -Recurse -Force $DistRoot }
 if (Test-Path $BuildTemp) { Remove-Item -Recurse -Force $BuildTemp }
 
 Write-Host "=== Compilando RepararUSB.exe (carpeta portable unica + permisos Administrador UAC) ===" -ForegroundColor Cyan
+$AssetsDir = Join-Path $ProjectRoot "src\reparar_usb\assets"
+$IconFile = Join-Path $AssetsDir "logo_hca3.ico"
+
 & $VenvPython -m PyInstaller `
     --noconfirm `
     --clean `
@@ -25,6 +28,8 @@ Write-Host "=== Compilando RepararUSB.exe (carpeta portable unica + permisos Adm
     --windowed `
     --uac-admin `
     --name "RepararUSB" `
+    --icon $IconFile `
+    --add-data "$AssetsDir;reparar_usb/assets" `
     --paths (Join-Path $ProjectRoot "src") `
     --distpath $DistRoot `
     --workpath $BuildTemp `

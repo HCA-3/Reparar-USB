@@ -55,7 +55,8 @@ Reparar-USB/
 ├── src/
 │   └── reparar_usb/
 │       ├── main.py                 # Punto de entrada de la app
-│       ├── config/                 # Configuración y rutas portables
+│       ├── config/                 # Configuración, permisos, privacidad y rutas portables
+│       ├── assets/                 # Logo HCA-3 (marca de agua transparente e ícono .ico)
 │       ├── domain/                 # Modelos y enumeraciones puras
 │       ├── infrastructure/         # Motores Windows (Detector, SafetyGuard, Diskpart, CHKDSK, FakeCapacity, Backup)
 │       ├── agent/                  # Agente diagnóstico, memoria SQLite, investigador online y laboratorio simulado
