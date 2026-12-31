@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build / Packaging temporales
+build/
+*.spec
+*.egg-info/
+
+# Datos locales de ejecución y logs
+data/*.db
+data/*.log
+logs/
+reports/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
