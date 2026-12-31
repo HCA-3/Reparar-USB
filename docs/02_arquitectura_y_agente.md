@@ -71,9 +71,9 @@ El agente opera **principalmente de forma local y sin conexión**, guardando su 
   - `ConsentDialog`: permisos iniciales y Política de Privacidad de Datos (guardados en `data/user_consent.json`).
   - `TutorialDialog`: guía interactiva de 6 pasos accesible al inicio y desde el botón **"Tutorial"**.
 - **Ventana Principal (`main_window.py`):**
-  - Barra lateral de detección automática en tiempo real.
-  - 4 pestañas limpias: **Estado Actual y Reparación**, **Antes y Después**, **Agente Inteligente** e **Historial**.
+  - Panel lateral redimensionable (`QSplitter`) con detección automática en tiempo real, mostrando el **nombre/etiqueta del volumen** de cada memoria primero junto a su modelo físico y salud actual.
+  - 4 pestañas limpias y responsivas con ajuste automático de espacios y filas: **Estado Actual y Reparación**, **Antes y Después**, **Agente Inteligente** e **Historial**.
   - **Chatbot del Agente (`agent_chat.py`):** interfaz conversacional con burbujas, chips de preguntas rápidas, alertas visuales de problemas/errores y componente `ProcessProgressBar` que muestra siempre el porcentaje exacto (`0%` a `100%`) y etapa actual.
   - **Marca de agua HCA-3 (`watermark_overlay.py`):** superposición translúcida en la esquina inferior derecha con `WA_TransparentForMouseEvents` para no interferir con la interacción.
 - **Carpeta Ejecutable Única (`scripts/build_portable.ps1`):**
-  - Compila con `PyInstaller --onedir --windowed --uac-admin --icon logo_hca3.ico --add-data assets` en `RepararUSB_Ejecutable/RepararUSB.exe`, incluyendo automáticamente elevación UAC de Administrador y carpeta `data/` portable.
+  - Compila con `PyInstaller --onedir --windowed --uac-admin --icon logo_hca3.ico --add-data assets` en `RepararUSB_Ejecutable/RepararUSB.exe`, incluyendo elevación UAC automática y preservando siempre la carpeta `data/` del usuario entre compilaciones.

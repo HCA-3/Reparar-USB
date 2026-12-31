@@ -35,7 +35,7 @@ Al abrir **Reparar-USB** por primera vez, aparece la ventana de **Permisos y Pol
 Al aceptar los permisos iniciales (o en cualquier momento desde el botón **"Tutorial"** en la barra superior), la aplicación abre una guía visual interactiva de 6 pantallas:
 
 1. **Qué puede reparar Reparar-USB:** fallas lógicas reparables, límite físico de hardware y Escudo Anti-Accidentes (`C:` protegido).
-2. **Conecta tu memoria y revisa el Estado Actual:** panel izquierdo de detección automática, medidor circular de salud (0–100%), S.M.A.R.T. y fabricante.
+2. **Conecta tu memoria y revisa el Estado Actual:** panel lateral redimensionable con detección automática mostrando el **nombre/etiqueta de tu memoria**, modelo físico, medidor circular de salud (0–100%), S.M.A.R.T. y fabricante.
 3. **Chatbot del Agente, Alertas y Progreso en %:** cómo conversar con el agente, leer alertas de problemas destacadas en rojo/ámbar, seguir el porcentaje exacto del proceso (`0%`–`100%`) y confirmar con respaldo rápido previo (Modo Rescate).
 4. **Comparativa Visual Antes y Después:** medidores lado a lado, tabla de cambios y exportación de reportes HTML.
 5. **Herramientas Especiales:** detector/reparador de Capacidad Falsa (Fake USB/SD), limpiador de virus de accesos directos y optimización SSD TRIM.

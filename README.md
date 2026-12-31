@@ -12,7 +12,7 @@ Aplicación de escritorio para Windows (**Python 3.11 + PySide6**) diseñada par
 4. Recorre el **Tutorial Interactivo de 6 pasos** (también disponible en cualquier momento desde el botón **"Tutorial"** en la barra superior).
 5. Conecta tu memoria USB, Pendrive, tarjeta SD o SSD externo: aparecerá automáticamente en el panel izquierdo con su **Estado Actual** y el diagnóstico del agente.
 
-> Para recompilar la carpeta ejecutable única tras editar el código fuente:
+> Para recompilar la carpeta ejecutable única tras editar el código fuente (conservando intacta tu carpeta `data/` con el aprendizaje, permisos y reportes):
 > ```powershell
 > .\scripts\build_portable.ps1
 > ```
@@ -21,7 +21,7 @@ Aplicación de escritorio para Windows (**Python 3.11 + PySide6**) diseñada par
 
 ## Funcionalidades Principales
 
-- **Estado Actual en Tiempo Real:** detección automática al conectar/desconectar unidades, medidor circular de salud (0–100%), tipo de medio, bus, sistema de archivos, tabla de particiones, lectura/escritura real, fabricante USB (`VID/PID`) y telemetría **S.M.A.R.T.** (desgaste NAND, temperatura, errores, TRIM).
+- **Estado Actual en Tiempo Real:** detección automática al conectar/desconectar unidades, panel lateral redimensionable (`QSplitter`) que muestra primero el **nombre/etiqueta de la memoria** (si tiene) junto a su modelo físico, medidor circular de salud (0–100%), tipo de medio, bus, sistema de archivos, tabla de particiones, lectura/escritura real, fabricante USB (`VID/PID`) y telemetría **S.M.A.R.T.** (desgaste NAND, temperatura, errores, TRIM), con espacios ajustables y ajuste de texto en todas las vistas y tablas.
 - **Reparación Integral de Fallas Lógicas / Software:**
   - **Virus de accesos directos y archivos ocultos:** recuperación de atributos (`attrib -h -s -r /s /d`) y cuarentena de `.lnk`, `autorun.inf` y scripts sospechosos.
   - **Errores de sistema de archivos:** reparación sin pérdida de datos (`CHKDSK /f /x`).
