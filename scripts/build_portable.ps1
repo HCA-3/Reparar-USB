@@ -13,9 +13,18 @@ if (-not (Test-Path $VenvPython)) {
     throw "No se encontro el entorno virtual en $VenvPython. Ejecute: py -3.11 -m venv .venv"
 }
 
-Write-Host "=== Limpiando compilaciones anteriores ===" -ForegroundColor Cyan
-if (Test-Path $DistRoot) { Remove-Item -Recurse -Force $DistRoot }
+$RunningProc = Get-Process -Name "RepararUSB" -ErrorAction SilentlyContinue
+if ($RunningProc) {
+    throw "RepararUSB.exe esta abierto actualmente (PID: $($RunningProc.Id -join ', ')). Cierra la ventana de Reparar-USB y vuelve a ejecutar este script para actualizar el ejecutable sin perder la carpeta data/."
+}
+
+Write-Host "=== Limpiando binarios anteriores (preservando data/ del usuario) ===" -ForegroundColor Cyan
+$OldExe = Join-Path $DistRoot "RepararUSB.exe"
+$OldInternal = Join-Path $DistRoot "_internal"
+if (Test-Path $OldExe) { Remove-Item -Force $OldExe }
+if (Test-Path $OldInternal) { Remove-Item -Recurse -Force $OldInternal }
 if (Test-Path $BuildTemp) { Remove-Item -Recurse -Force $BuildTemp }
+New-Item -ItemType Directory -Force -Path $DistRoot | Out-Null
 
 Write-Host "=== Compilando RepararUSB.exe (carpeta portable unica + permisos Administrador UAC) ===" -ForegroundColor Cyan
 $AssetsDir = Join-Path $ProjectRoot "src\reparar_usb\assets"
